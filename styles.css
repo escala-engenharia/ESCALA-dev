@@ -2572,3 +2572,37 @@ a.module-card:hover .module-go {
 .dropzone-compact .dropzone-icon {
   display: none;
 }
+
+/* Sugestão de tensão pela cidade (Etapa 2) */
+.tensao-sugestao {
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  background: var(--surface-selected);
+  border: 1px solid rgba(23, 103, 102, 0.25);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.tensao-sugestao p {
+  margin: 4px 0 0;
+}
+
+.tensao-sugestao-kicker {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand-teal);
+}
+
+.tensao-sugestao-nota {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.tensao-sugestao.is-vazia {
+  color: var(--ink-muted);
+  background: var(--surface-soft);
+  border-color: transparent;
+}

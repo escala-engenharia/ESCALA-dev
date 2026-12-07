@@ -314,7 +314,7 @@
       '<div class="summary-block">' +
       '<h3 class="summary-title" style="margin-bottom:10px">02 · Tensão e Diretriz</h3>' +
       '<div class="summary-grid">' +
-      '<div class="summary-item"><span class="summary-k">Cidade / Preferência</span><span class="summary-v">' + esc((v.cidadeTensao || "—") + " · " + (v.preferenciaCliente || "—")) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Cidade / Preferência</span><span class="summary-v">' + esc((v.cidadeTensao || "—") + (v.concessionaria ? " (" + v.concessionaria + ")" : "") + " · " + (v.preferenciaCliente || "—")) + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Tomadas 220V + Ilum. 127V</span><span class="summary-v">' + esc(v.confirmacaoEconomica === "Sim" ? "Confirmado" : "Não (" + (v.justificativaCliente || "sem obs.") + ")") + "</span></div>" +
       "</div>" +
       "</div>" +

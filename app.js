@@ -217,8 +217,11 @@
         kmz: null
       },
       voltagem: {
-        cidadeTensao: "127 / 220 V",
+        cidadeTensao: "",
+        cidadeTensaoOrigem: "",
         cidadeTensaoOutra: "",
+        concessionaria: "",
+        concessionariaOrigem: "",
         preferenciaCliente: "Misto (220 V + 127 V)",
         confirmacaoEconomica: "Sim",
         justificativaCliente: ""
@@ -300,6 +303,33 @@
   prepararAnexos();
   // A opção "Outra / A confirmar" da tensão da cidade saiu: a pessoa escolhe de novo.
   if (state.voltagem.cidadeTensao === "Outra / A confirmar") state.voltagem.cidadeTensao = "";
+  // Rascunhos antigos vinham com 127 / 220 V marcado de fábrica: passa a seguir a sugestão da cidade.
+  if (!state.voltagem.cidadeTensaoOrigem && state.voltagem.cidadeTensao === "127 / 220 V") state.voltagem.cidadeTensaoOrigem = "sugestao";
+
+  // Sugestão de tensão e concessionária pela cidade (core/tensao.js). Só preenche o que
+  // está vazio ou que veio de uma sugestão anterior; o que a pessoa escolheu fica.
+  function sugestaoTensao() {
+    return window.EscalaTensao ? window.EscalaTensao.sugerir(state.obra.cidadeUf) : null;
+  }
+
+  function aplicarSugestaoTensao() {
+    const v = state.voltagem;
+    const sug = sugestaoTensao();
+    if (!sug) return null;
+    if (sug.tensao && (!v.cidadeTensao || v.cidadeTensaoOrigem === "sugestao")) {
+      v.cidadeTensao = sug.tensao;
+      v.cidadeTensaoOrigem = "sugestao";
+    } else if (!sug.tensao && v.cidadeTensaoOrigem === "sugestao") {
+      v.cidadeTensao = "";
+    }
+    if (sug.distribuidora && (!v.concessionaria || v.concessionariaOrigem === "sugestao")) {
+      v.concessionaria = sug.distribuidora;
+      v.concessionariaOrigem = "sugestao";
+    } else if (!sug.distribuidora && v.concessionariaOrigem === "sugestao") {
+      v.concessionaria = "";
+    }
+    return sug;
+  }
   state.obra.tipoConstrucao = S.normalizaTipo(state.obra.tipoConstrucao);
 
   function closeAllDropdowns(except) {
@@ -989,7 +1019,27 @@
     return state.obra.arquitetura;
   }
 
+  function renderSugestaoTensao(sug) {
+    if (!String(state.obra.cidadeUf || "").trim()) {
+      return '<p class="tensao-sugestao is-vazia">Preencha a cidade na Etapa 1 para sugerirmos a tensão e a concessionária.</p>';
+    }
+    if (!sug) return "";
+    const onde = sug.cidade + " / " + sug.uf;
+    const partes = [];
+    partes.push(sug.tensao ? "Tensão <strong>" + esc(sug.tensao) + "</strong>" : "A tensão varia " + (sug.nivel === "cidade" ? "nesta cidade" : "neste estado") + ": escolha abaixo");
+    if (sug.distribuidora) partes.push("concessionária <strong>" + esc(sug.distribuidora) + "</strong>");
+    return (
+      '<div class="tensao-sugestao">' +
+      '<span class="tensao-sugestao-kicker">Sugestão para ' + esc(onde) + (sug.nivel === "estado" ? " (pelo estado)" : "") + "</span>" +
+      "<p>" + partes.join(" · ") + ".</p>" +
+      (sug.nota ? '<p class="tensao-sugestao-nota">' + esc(sug.nota) + "</p>" : "") +
+      '<p class="tensao-sugestao-nota">Confira com a concessionária antes de confirmar.</p>' +
+      "</div>"
+    );
+  }
+
   function renderStep2() {
+    const sug = aplicarSugestaoTensao();
     const v = state.voltagem;
     return (
       '<div class="step-header">' +
@@ -1000,6 +1050,7 @@
       '<section class="form-section">' +
       '<h2 class="section-heading">Tensão principal da cidade</h2>' +
       '<p class="section-desc">Qual é a tensão padrão fornecida pela concessionária local?</p>' +
+      renderSugestaoTensao(sug) +
       renderChoiceCards(
         [
           { value: "127 / 220 V", label: "127 / 220 V", desc: "Padrão bifásico/trifásico comum (ex.: SP, RJ, MG)" },
@@ -1009,6 +1060,14 @@
         "voltagem.cidadeTensao",
         "choice-grid two-col"
       ) +
+      '<div class="field" style="margin-top:16px"><label for="fConc">Concessionária de energia</label>' +
+      '<input id="fConc" class="input" type="text" list="fConcLista" placeholder="Ex.: CPFL Paulista" value="' + esc(v.concessionaria) + '" data-bind="voltagem.concessionaria" />' +
+      (sug && sug.distribuidorasDoEstado && sug.distribuidorasDoEstado.length > 1
+        ? '<datalist id="fConcLista">' +
+          sug.distribuidorasDoEstado.map(function (d) { return '<option value="' + esc(d) + '"></option>'; }).join("") +
+          "</datalist>"
+        : "") +
+      "</div>" +
       "</section>" +
       '<section class="form-section">' +
       '<h2 class="section-heading">Preferência de tensão no empreendimento</h2>' +
@@ -1552,6 +1611,7 @@
       '<div class="summary-head"><h2 class="summary-title">02 · Tensão e Diretrizes</h2><button type="button" class="btn-edit-link" data-jump="1">Editar</button></div>' +
       '<div class="summary-grid">' +
       '<div class="summary-item"><span class="summary-k">Tensão principal da cidade</span><span class="summary-v">' + esc(v.cidadeTensao || "Não informada") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Concessionária</span><span class="summary-v">' + esc(v.concessionaria || "Não informada") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Preferência informada</span><span class="summary-v">' + esc(v.preferenciaCliente) + "</span></div>" +
       '<div class="summary-item full"><span class="summary-k">Confirmação da diretriz (Tomadas 220 V + Iluminação 127 V)</span><span class="summary-v">' +
       esc(v.confirmacaoEconomica === "Sim" ? "Confirmado pelo cliente (alternativa mais econômica)" : "Não confirmado — " + (v.justificativaCliente || "sem observação detalhada")) +
@@ -1833,8 +1893,16 @@
       });
     });
 
+    const fConc = document.getElementById("fConc");
+    if (fConc) {
+      fConc.addEventListener("input", function () {
+        state.voltagem.concessionariaOrigem = "manual";
+      });
+    }
+
     mount.querySelectorAll("[data-choice]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (btn.dataset.choice === "voltagem.cidadeTensao") state.voltagem.cidadeTensaoOrigem = "manual";
         setNested(btn.dataset.choice, btn.dataset.value);
         persist();
         render();
