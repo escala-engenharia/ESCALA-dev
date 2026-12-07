@@ -628,16 +628,6 @@
       '<h2 class="section-heading">Identificação</h2>' +
       '<p class="section-desc">Informações básicas do projeto e do responsável pelo briefing.</p>' +
       '<div class="field-grid">' +
-      '<div class="field field-full"><span class="field-label" id="fTipoLabel">Tipo de construção</span>' +
-      renderDropdown(
-        "fTipo",
-        ["Condomínio de casas", "Condomínio de prédios", "Misto (residencial + comercial)", "Comercial"],
-        o.tipoConstrucao,
-        "obra.tipoConstrucao",
-        "Selecione o tipo de construção",
-        "fTipoLabel"
-      ) +
-      "</div>" +
       '<div class="field"><label for="fProp">Nome do proprietário / construtora</label><input id="fProp" class="input" type="text" placeholder="Ex.: Construtora Horizonte" value="' +
       esc(o.proprietario) +
       '" data-bind="obra.proprietario" /></div>' +
@@ -668,9 +658,19 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Localização e Porte da Construção</h2>' +
+      '<h2 class="section-heading">Dados da Construção</h2>' +
       '<p class="section-desc">Dados que ajudam a dimensionar a entrada de energia, concessionária e prazos.</p>' +
       '<div class="field-grid">' +
+      '<div class="field field-full"><span class="field-label" id="fTipoLabel">Tipo de construção</span>' +
+      renderDropdown(
+        "fTipo",
+        ["Condomínio de casas", "Condomínio de prédios", "Misto (residencial + comercial)", "Comercial"],
+        o.tipoConstrucao,
+        "obra.tipoConstrucao",
+        "Selecione o tipo de construção",
+        "fTipoLabel"
+      ) +
+      "</div>" +
       '<div class="field"><label for="fCep">CEP <span class="field-hint">opcional</span> <span class="cep-status" id="cepStatus">' +
       esc(cepLookupStatus) +
       '</span></label><input id="fCep" class="input" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000" value="' +
