@@ -26,7 +26,7 @@
 
   const STEPS = [
     { id: "obra", short: "01 Obra", label: "Obra e Localização" },
-    { id: "voltagem", short: "02 Voltagem", label: "Voltagem e Diretrizes" },
+    { id: "voltagem", short: "02 Tensão", label: "Tensão e Diretrizes" },
     { id: "unidades", short: "03 Unidades", label: "Unidades" },
     { id: "comum", short: "04 Área Comum", label: "Área Comum e Sistemas" },
     { id: "revisao", short: "05 Revisão", label: "Revisão e Envio" }
@@ -296,6 +296,8 @@
   if (/condom/i.test(state.obra.iluminacaoViario || "")) state.obra.iluminacaoViario = "Ornamental";
   if (/prefeitura/i.test(state.obra.iluminacaoViario || "")) state.obra.iluminacaoViario = "Pública";
   prepararAnexos();
+  // A opção "Outra / A confirmar" da tensão da cidade saiu: a pessoa escolhe de novo.
+  if (state.voltagem.cidadeTensao === "Outra / A confirmar") state.voltagem.cidadeTensao = "";
   state.obra.tipoConstrucao = S.normalizaTipo(state.obra.tipoConstrucao);
 
   function closeAllDropdowns(except) {
@@ -989,31 +991,25 @@
     const v = state.voltagem;
     return (
       '<div class="step-header">' +
-      '<span class="eyebrow">Etapa 02 de 05 · Voltagem e Diretrizes</span>' +
+      '<span class="eyebrow">Etapa 02 de 05 · Tensão e Diretrizes</span>' +
       '<h1 class="step-title">Defina a tensão do projeto.</h1>' +
       '<p class="step-subtitle">Informe a rede principal da cidade, sua preferência e confirme a solução mais econômica para a obra.</p>' +
       "</div>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Voltagem principal da cidade</h2>' +
+      '<h2 class="section-heading">Tensão principal da cidade</h2>' +
       '<p class="section-desc">Qual é a tensão padrão fornecida pela concessionária local?</p>' +
       renderChoiceCards(
         [
           { value: "127 / 220 V", label: "127 / 220 V", desc: "Padrão bifásico/trifásico comum (ex.: SP, RJ, MG)" },
-          { value: "220 / 380 V", label: "220 / 380 V", desc: "Rede com 220 V entre fase e neutro" },
-          { value: "Outra / A confirmar", label: "Outra / A confirmar", desc: "Informar observação ou consultar concessionária" }
+          { value: "220 / 380 V", label: "220 / 380 V", desc: "Rede com 220 V entre fase e neutro" }
         ],
         v.cidadeTensao,
         "voltagem.cidadeTensao",
-        "choice-grid"
+        "choice-grid two-col"
       ) +
-      (v.cidadeTensao === "Outra / A confirmar"
-        ? '<div class="disclosure"><div class="field"><label for="fCidadeOutra">Informe a tensão da cidade ou concessionária</label><input id="fCidadeOutra" class="input" type="text" placeholder="Ex.: CPFL / Enel — confirmar padrão local" value="' +
-          esc(v.cidadeTensaoOutra) +
-          '" data-bind="voltagem.cidadeTensaoOutra" /></div></div>'
-        : "") +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Preferência de voltagem no empreendimento</h2>' +
+      '<h2 class="section-heading">Preferência de tensão no empreendimento</h2>' +
       '<p class="section-desc">Escolha o perfil que melhor atende ao padrão construtivo e aos equipamentos previstos.</p>' +
       renderChoiceCards(
         [
@@ -1065,7 +1061,7 @@
         "choice-grid two-col"
       ) +
       (v.confirmacaoEconomica === "Não"
-        ? '<div class="disclosure"><div class="field"><label for="fVoltJust">Qual configuração de voltagem deseja adotar?</label><textarea id="fVoltJust" class="textarea" placeholder="Ex.: Todas as tomadas de uso geral em 127 V e apenas ar-condicionado/chuveiro em 220 V.">' +
+        ? '<div class="disclosure"><div class="field"><label for="fVoltJust">Qual configuração de tensão deseja adotar?</label><textarea id="fVoltJust" class="textarea" placeholder="Ex.: Todas as tomadas de uso geral em 127 V e apenas ar-condicionado/chuveiro em 220 V.">' +
           esc(v.justificativaCliente) +
           "</textarea></div></div>"
         : "") +
@@ -1551,9 +1547,9 @@
       "</div>" +
       "</div>" +
       '<div class="summary-block">' +
-      '<div class="summary-head"><h2 class="summary-title">02 · Voltagem e Diretrizes</h2><button type="button" class="btn-edit-link" data-jump="1">Editar</button></div>' +
+      '<div class="summary-head"><h2 class="summary-title">02 · Tensão e Diretrizes</h2><button type="button" class="btn-edit-link" data-jump="1">Editar</button></div>' +
       '<div class="summary-grid">' +
-      '<div class="summary-item"><span class="summary-k">Voltagem principal da cidade</span><span class="summary-v">' + esc(v.cidadeTensao === "Outra / A confirmar" && v.cidadeTensaoOutra ? v.cidadeTensaoOutra : v.cidadeTensao) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Tensão principal da cidade</span><span class="summary-v">' + esc(v.cidadeTensao || "Não informada") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Preferência informada</span><span class="summary-v">' + esc(v.preferenciaCliente) + "</span></div>" +
       '<div class="summary-item full"><span class="summary-k">Confirmação da diretriz (Tomadas 220 V + Iluminação 127 V)</span><span class="summary-v">' +
       esc(v.confirmacaoEconomica === "Sim" ? "Confirmado pelo cliente (alternativa mais econômica)" : "Não confirmado — " + (v.justificativaCliente || "sem observação detalhada")) +
