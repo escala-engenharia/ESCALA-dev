@@ -122,7 +122,7 @@
       list = [
         num("numLotes", "Número de lotes", { placeholder: "Ex.: 120" }),
         num("numCasas", "Número de casas", { hint: "construídas pela construtora", placeholder: "Ex.: 80", min: 0 }),
-        { key: "pavimentosCasa", label: "Pavimentos por casa", type: "seg", options: ["Térrea", "Sobrado", "3 pavimentos"], full: true }
+        { key: "pavimentosCasa", label: "Pavimentos por casa", type: "dd", options: ["Térrea", "Sobrado", "3 pavimentos"], placeholder: "Selecione", full: true }
       ];
     } else if (tipo === "Condomínio de prédios" || tipo === "Misto (residencial + comercial)") {
       list = [
