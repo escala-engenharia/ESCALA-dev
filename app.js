@@ -144,6 +144,21 @@
         endereco: "",
         numTorres: "",
         numPavimentos: "",
+        numLotes: "",
+        numCasas: "",
+        pavimentosCasa: "",
+        numSubsolos: "",
+        elevadoresPorTorre: "",
+        pavimentosComerciais: "",
+        numLojas: "",
+        usoComercial: "",
+        areaConstruida: "",
+        viarioInterno: "",
+        iluminacaoViario: "",
+        edificioGaragem: "",
+        pavEdificioGaragem: "",
+        anexos: "",
+        anexosDescricao: "",
         faseado: "Não",
         fasesDetalhes: "",
         kmz: null
@@ -248,9 +263,10 @@
       ["fRespEmail", EMAIL_RE.test(String(o.responsavelEmail || "").trim()) ? "ok" : ""],
       ["fCid", o.cidadeUf],
       ["fEnd", o.endereco],
-      ["fTorres", o.numTorres],
-      ["fPav", o.numPavimentos]
     ];
+    S.porteFields(o).forEach(function (f) {
+      checks.push(["fp_" + f.key, o[f.key]]);
+    });
     if (o.faseado === "Sim") checks.push(["fFases", o.fasesDetalhes]);
     checks.push(["kmzDropzone", o.kmz ? "ok" : ""]);
     return checks
@@ -277,6 +293,8 @@
           ? "Informe um e-mail válido."
           : id === "fTipo"
           ? "Escolha o tipo de construção."
+          : el.classList.contains("seg-wrap") || el.classList.contains("dd")
+          ? "Escolha uma opção."
           : id === "kmzDropzone"
           ? "Anexe o arquivo KMZ ou KML."
           : "Campo obrigatório.";
@@ -429,6 +447,41 @@
       "</ul>" +
       "</div>"
     );
+  }
+
+  function renderPorteFields(o) {
+    const fields = S.porteFields(o);
+    if (!fields.length) {
+      return '<div class="field field-full"><p class="field-note">Escolha o tipo de construção para ver os campos de porte da obra.</p></div>';
+    }
+    return fields
+      .map(function (f) {
+        const id = "fp_" + f.key;
+        const val = o[f.key] == null ? "" : o[f.key];
+        const cls = "field" + (f.full ? " field-full" : "") + (f.child ? " field-child" : "");
+        const hint = f.hint ? ' <span class="field-hint">' + esc(f.hint) + "</span>" : "";
+        if (f.type === "seg") {
+          return (
+            '<div class="' + cls + '"><span class="field-label">' + esc(f.label) + hint + "</span>" +
+            '<div id="' + id + '" class="seg-wrap">' + renderSegmented(f.options, val, "obra." + f.key, f.options.length > 2) + "</div></div>"
+          );
+        }
+        if (f.type === "dd") {
+          return (
+            '<div class="' + cls + '"><span class="field-label" id="' + id + 'Label">' + esc(f.label) + hint + "</span>" +
+            renderDropdown(id, f.options, val, "obra." + f.key, f.placeholder || "Selecione", id + "Label") +
+            "</div>"
+          );
+        }
+        const isNum = f.type === "number";
+        return (
+          '<div class="' + cls + '"><label for="' + id + '">' + esc(f.label) + hint + "</label>" +
+          '<input id="' + id + '" class="input" type="' + (isNum ? "number" : "text") + '"' +
+          (isNum ? ' inputmode="numeric" min="' + (f.min == null ? 1 : f.min) + '"' : "") +
+          ' placeholder="' + esc(f.placeholder || "") + '" value="' + esc(val) + '" data-bind="obra.' + esc(f.key) + '" /></div>'
+        );
+      })
+      .join("");
   }
 
   function renderChoiceCards(options, selectedVal, dataKey, gridClass) {
@@ -682,12 +735,7 @@
       '<div class="field field-full"><label for="fEnd">Endereço completo da obra</label><input id="fEnd" class="input" type="text" placeholder="Rua, número, bairro ou loteamento" value="' +
       esc(o.endereco) +
       '" data-bind="obra.endereco" /></div>' +
-      '<div class="field"><label for="fTorres">Número de torres</label><input id="fTorres" class="input" type="number" min="1" placeholder="Ex.: 2" value="' +
-      esc(o.numTorres) +
-      '" data-bind="obra.numTorres" /></div>' +
-      '<div class="field"><label for="fPav">Número de pavimentos <span class="field-hint">por torre</span></label><input id="fPav" class="input" type="number" min="1" placeholder="Ex.: 18" value="' +
-      esc(o.numPavimentos) +
-      '" data-bind="obra.numPavimentos" /></div>' +
+      renderPorteFields(o) +
       '<div class="field field-full"><span class="field-label">O projeto será faseado?</span>' +
       renderSegmented(["Não", "Sim"], o.faseado, "obra.faseado", false) +
       (o.faseado === "Sim"
@@ -1117,7 +1165,11 @@
       '<div class="summary-item"><span class="summary-k">Responsável</span><span class="summary-v">' + esc(o.responsavel || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Contato / E-mail</span><span class="summary-v">' + esc([o.responsavelTelefone, o.responsavelEmail].filter(Boolean).join(" · ") || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Cidade / CEP</span><span class="summary-v">' + esc([o.cidadeUf, o.cep].filter(Boolean).join(" · ") || "Não informado") + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Torres e Pavimentos</span><span class="summary-v">' + esc((o.numTorres || "—") + " torre(s) · " + (o.numPavimentos || "—") + " pavimentos") + "</span></div>" +
+      S.porteResumo(o)
+        .map(function (r) {
+          return '<div class="summary-item"><span class="summary-k">' + esc(r[0]) + '</span><span class="summary-v">' + esc(r[1]) + "</span></div>";
+        })
+        .join("") +
       '<div class="summary-item full"><span class="summary-k">Endereço</span><span class="summary-v">' + esc(o.endereco || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Projeto faseado</span><span class="summary-v">' + esc(o.faseado + (o.faseado === "Sim" && o.fasesDetalhes ? " — " + o.fasesDetalhes : "")) + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Arquivo KMZ / KML</span><span class="summary-v">' + esc(o.kmz ? o.kmz.name + " (" + formatBytes(o.kmz.size) + ")" : "Não anexado") + "</span></div>" +

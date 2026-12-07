@@ -101,6 +101,94 @@
   ];
 
 
+  // Campos de porte da Etapa 1 conforme o tipo de construção.
+  // Uma única definição usada pelo formulário, pela validação, pela revisão e pelo painel.
+  const TIPOS_CONSTRUCAO = ["Condomínio de casas", "Condomínio de prédios", "Misto (residencial + comercial)", "Comercial"];
+
+  function num(key, label, opts) {
+    return Object.assign({ key: key, label: label, type: "number", min: 1 }, opts || {});
+  }
+
+  function simNao(key, label, children) {
+    return { key: key, label: label, type: "seg", options: ["Não", "Sim"], children: children || [], full: true };
+  }
+
+  function porteFields(obra) {
+    const o = obra || {};
+    const tipo = o.tipoConstrucao;
+    let list = [];
+
+    if (tipo === "Condomínio de casas") {
+      list = [
+        num("numLotes", "Número de lotes", { placeholder: "Ex.: 120" }),
+        num("numCasas", "Número de casas", { hint: "construídas pela construtora", placeholder: "Ex.: 80", min: 0 }),
+        { key: "pavimentosCasa", label: "Pavimentos por casa", type: "seg", options: ["Térrea", "Sobrado", "3 pavimentos"], full: true }
+      ];
+    } else if (tipo === "Condomínio de prédios" || tipo === "Misto (residencial + comercial)") {
+      list = [
+        num("numTorres", "Número de torres", { placeholder: "Ex.: 2" }),
+        num("numPavimentos", "Pavimentos por torre", { placeholder: "Ex.: 18" }),
+        num("numSubsolos", "Subsolos de garagem", { placeholder: "Ex.: 1", min: 0 }),
+        num("elevadoresPorTorre", "Elevadores por torre", { placeholder: "Ex.: 2", min: 0 })
+      ];
+      if (tipo === "Misto (residencial + comercial)") {
+        list.push(
+          num("pavimentosComerciais", "Pavimentos comerciais", { hint: "ex.: térreo + 1", placeholder: "Ex.: 2" }),
+          num("numLojas", "Número de lojas / salas", { placeholder: "Ex.: 12" })
+        );
+      }
+    } else if (tipo === "Comercial") {
+      list = [
+        { key: "usoComercial", label: "Uso comercial", type: "dd", options: ["Lojas", "Escritórios", "Galpão", "Centro comercial"], placeholder: "Selecione o uso", full: true },
+        num("numTorres", "Número de blocos", { placeholder: "Ex.: 1" }),
+        num("numPavimentos", "Pavimentos por bloco", { placeholder: "Ex.: 4" }),
+        num("numSubsolos", "Subsolos de garagem", { placeholder: "Ex.: 1", min: 0 }),
+        num("elevadoresPorTorre", "Elevadores por bloco", { placeholder: "Ex.: 2", min: 0 }),
+        num("numLojas", "Número de lojas / salas", { placeholder: "Ex.: 30" }),
+        num("areaConstruida", "Área construída aproximada (m²)", { placeholder: "Ex.: 5000" })
+      ];
+    } else {
+      return [];
+    }
+
+    list.push(
+      simNao("viarioInterno", "Haverá viário interno?", [
+        { key: "iluminacaoViario", label: "Iluminação do viário", type: "seg", options: ["Por conta do condomínio", "Por conta da prefeitura"], full: true }
+      ]),
+      simNao("edificioGaragem", "Haverá edifício garagem?", [
+        num("pavEdificioGaragem", "Pavimentos do edifício garagem", { placeholder: "Ex.: 3" })
+      ]),
+      simNao("anexos", "Haverá anexos?", [
+        { key: "anexosDescricao", label: "Quais anexos?", type: "text", placeholder: "Ex.: clube, guarita, área técnica, quiosques", full: true }
+      ])
+    );
+
+    // Resolve os campos condicionais (só aparecem com "Sim").
+    const out = [];
+    list.forEach(function (f) {
+      out.push(f);
+      if (f.children && f.children.length && o[f.key] === "Sim") {
+        f.children.forEach(function (c) { out.push(Object.assign({ child: true }, c)); });
+      }
+    });
+    return out;
+  }
+
+  function porteResumo(obra) {
+    const o = obra || {};
+    const fields = porteFields(o);
+    if (!fields.length) {
+      // Briefings antigos, sem tipo de construção.
+      if (o.numTorres || o.numPavimentos) {
+        return [["Torres e pavimentos", (o.numTorres || "—") + " torre(s) · " + (o.numPavimentos || "—") + " pavimentos"]];
+      }
+      return [];
+    }
+    return fields.map(function (f) {
+      return [f.label, String(o[f.key] || "").trim() || "Não informado"];
+    });
+  }
+
   function esc(val) {
     return String(val == null ? "" : val)
       .replace(/&/g, "&amp;")
@@ -296,6 +384,9 @@
   global.EscalaStore = {
     KEYS: KEYS,
     esc: esc,
+    TIPOS_CONSTRUCAO: TIPOS_CONSTRUCAO,
+    porteFields: porteFields,
+    porteResumo: porteResumo,
     formatDate: formatDate,
     encodeKeyPayload: encodeKeyPayload,
     decodeKeyPayload: decodeKeyPayload,

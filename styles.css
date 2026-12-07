@@ -2396,3 +2396,22 @@ a.module-card:hover .module-go {
   border-color: #D92D20;
   box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.12);
 }
+
+/* Campos de porte conforme o tipo de construção */
+.field-note {
+  margin: 0;
+  padding: 14px 16px;
+  font-size: 14px;
+  color: var(--ink-muted);
+  background: var(--surface-soft);
+  border-radius: var(--radius-md);
+}
+
+.field-child {
+  padding-left: 14px;
+  border-left: 2px solid var(--surface-selected);
+}
+
+.seg-wrap.is-invalid .segmented {
+  box-shadow: 0 0 0 1px #D92D20, 0 0 0 4px rgba(217, 45, 32, 0.12);
+}

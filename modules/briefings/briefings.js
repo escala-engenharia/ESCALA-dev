@@ -265,7 +265,12 @@
       '<div class="summary-item"><span class="summary-k">Padrão / Resp.</span><span class="summary-v">' + esc([o.padrao, o.responsavel].filter(Boolean).join(" · ") || "—") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Contato / E-mail</span><span class="summary-v">' + esc([o.responsavelTelefone, o.responsavelEmail].filter(Boolean).join(" · ") || "—") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Cidade / CEP</span><span class="summary-v">' + esc([o.cidadeUf, o.cep].filter(Boolean).join(" · ") || "—") + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Porte</span><span class="summary-v">' + esc((o.numTorres || "—") + " torre(s) · " + (o.numPavimentos || "—") + " pav. · Faseado: " + (o.faseado || "Não")) + "</span></div>" +
+      S.porteResumo(o)
+        .map(function (r) {
+          return '<div class="summary-item"><span class="summary-k">' + esc(r[0]) + '</span><span class="summary-v">' + esc(r[1]) + "</span></div>";
+        })
+        .join("") +
+      '<div class="summary-item"><span class="summary-k">Faseado</span><span class="summary-v">' + esc(o.faseado || "Não") + "</span></div>" +
       '<div class="summary-item full"><span class="summary-k">Endereço / KMZ</span><span class="summary-v">' + esc((o.endereco || "—") + " · KMZ: " + (o.kmz ? o.kmz.name : "Não anexado")) + "</span></div>" +
       "</div>" +
       "</div>" +
