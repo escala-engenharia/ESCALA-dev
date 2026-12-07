@@ -323,6 +323,7 @@
       ["fEnd", o.endereco],
     ];
     S.porteFields(o).forEach(function (f) {
+      if (f.type === "toggle") return;
       checks.push(["fp_" + f.key, o[f.key]]);
     });
     if (o.faseado === "Sim") checks.push(["fFases", o.fasesDetalhes]);
@@ -555,6 +556,7 @@
   // em linha inteira logo abaixo, para não quebrar os pares.
   function renderPorteFields(o, part) {
     const fields = S.porteFields(o).filter(function (f) {
+      if (f.type === "toggle") return false;
       return part === "children" ? f.child : !f.child;
     });
     if (part === "children" && !fields.length) return "";
@@ -589,6 +591,33 @@
         );
       })
       .join("");
+  }
+
+  // Características do empreendimento: cartões que se marcam e desmarcam.
+  function renderCaracteristicas(o) {
+    const toggles = S.porteFields(o).filter(function (f) {
+      return f.type === "toggle";
+    });
+    if (!toggles.length) return "";
+    toggles.push({ key: "faseado", label: "Projeto faseado", desc: "Entregas em fases ou etapas", on: "Sim", off: "Não" });
+    return (
+      '<div class="field field-full"><span class="field-label">Características do empreendimento <span class="field-hint field-hint-end">marque o que houver</span></span>' +
+      '<div class="choice-grid two-col">' +
+      toggles
+        .map(function (f) {
+          const on = o[f.key] === f.on;
+          return (
+            '<button type="button" class="choice-card is-toggle' + (on ? " selected" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"' +
+            ' data-toggle="obra.' + esc(f.key) + '" data-on="' + esc(f.on) + '" data-off="' + esc(f.off) + '">' +
+            '<span class="choice-body"><span class="choice-title">' + esc(f.label) + "</span>" +
+            '<span class="choice-desc">' + esc(f.desc) + "</span></span>" +
+            '<span class="choice-radio choice-check" aria-hidden="true"></span>' +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div></div>"
+    );
   }
 
   function renderChoiceCards(options, selectedVal, dataKey, gridClass) {
@@ -843,10 +872,11 @@
       esc(o.endereco) +
       '" data-bind="obra.endereco" /></div>' +
       renderPorteFields(o, "main") +
-      '<div class="field"><span class="field-label">O projeto será faseado?</span>' +
-      renderSegmented(["Não", "Sim"], o.faseado, "obra.faseado", false) +
-      "</div>" +
+      renderCaracteristicas(o) +
       renderPorteFields(o, "children") +
+      (o.anexos === "Sim" && S.porteFields(o).length
+        ? '<div class="field field-full field-child"><p class="field-note">Os anexos são cadastrados na Etapa 4, cada um com seus equipamentos.</p></div>'
+        : "") +
       (o.faseado === "Sim"
         ? '<div class="field field-full field-child"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
           esc(o.fasesDetalhes) +
@@ -1702,6 +1732,18 @@
         if (digits.length === 8) lookupCep(digits);
       });
     }
+
+    mount.querySelectorAll("[data-toggle]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const parts = btn.dataset.toggle.split(".");
+        const atual = state[parts[0]][parts[1]];
+        setNested(btn.dataset.toggle, atual === btn.dataset.on ? btn.dataset.off : btn.dataset.on);
+        persist();
+        render();
+        const again = mount.querySelector('[data-toggle="' + btn.dataset.toggle + '"]');
+        if (again) again.focus({ preventScroll: true });
+      });
+    });
 
     mount.querySelectorAll("[data-choice]").forEach(function (btn) {
       btn.addEventListener("click", function () {

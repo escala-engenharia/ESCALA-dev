@@ -2442,3 +2442,18 @@ a.module-card:hover .module-go {
   border-top: 0;
   margin-top: 8px;
 }
+
+/* Cartões de característica (marcar / desmarcar) */
+.choice-check {
+  border-radius: 6px;
+}
+
+.choice-card.selected .choice-check::after {
+  width: 5px;
+  height: 10px;
+  border-radius: 0;
+  background: transparent;
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
+  transform: translateY(-1px) rotate(45deg);
+}

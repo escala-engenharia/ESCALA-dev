@@ -118,8 +118,9 @@
     return Object.assign({ key: key, label: label, type: "number", min: 1 }, opts || {});
   }
 
-  function simNao(key, label, children) {
-    return { key: key, label: label, type: "seg", options: ["Não", "Sim"], children: children || [] };
+  // Característica marcada num cartão: ligada = on, desligada = off.
+  function toggle(key, label, desc, children, on, off) {
+    return { key: key, label: label, desc: desc, type: "toggle", on: on || "Sim", off: off || "Não", children: children || [] };
   }
 
   function porteFields(obra) {
@@ -129,7 +130,7 @@
 
     if (tipo === "Condomínio de Casas") {
       list = [
-        num("numLotes", "Número de lotes", { placeholder: "Ex.: 120" }),
+        num("numLotes", "Número de condomínios", { placeholder: "Ex.: 120" }),
         num("numCasas", "Número de casas", { hint: "construídas pela construtora", placeholder: "Ex.: 80", min: 0 }),
         { key: "pavimentosCasa", label: "Pavimentos por casa", type: "dd", options: ["Térrea", "Sobrado", "3 pavimentos"], placeholder: "Selecione", full: true }
       ];
@@ -161,22 +162,22 @@
     }
 
     list.push(
-      simNao("viarioInterno", "Haverá viário interno?", [
+      toggle("viarioInterno", "Viário interno", "Ruas e vias dentro do empreendimento", [
         { key: "iluminacaoViario", label: "Iluminação do viário", type: "seg", options: ["Responsabilidade do condomínio", "Responsabilidade da prefeitura"], full: true }
       ]),
       tipo === "Condomínio de Casas"
-        ? { key: "vagasGaragem", label: "As vagas de garagem são", type: "seg", options: ["Particulares", "Coletivas"] }
-        : simNao("edificioGaragem", "Haverá edifício garagem?", [
+        ? toggle("vagasGaragem", "Vagas coletivas", "Estacionamento comum, fora das casas", [], "Coletivas", "Particulares")
+        : toggle("edificioGaragem", "Edifício garagem", "Prédio separado só para vagas", [
             num("pavEdificioGaragem", "Pavimentos do edifício garagem", { placeholder: "Ex.: 3" })
           ]),
-      simNao("anexos", "Haverá anexos?")
+      toggle("anexos", "Anexos", "Clube, guarita, área técnica, quiosques")
     );
 
     // Resolve os campos condicionais (só aparecem com "Sim").
     const out = [];
     list.forEach(function (f) {
       out.push(f);
-      if (f.children && f.children.length && o[f.key] === "Sim") {
+      if (f.children && f.children.length && o[f.key] === (f.on || "Sim")) {
         f.children.forEach(function (c) { out.push(Object.assign({ child: true }, c)); });
       }
     });
@@ -194,6 +195,7 @@
       return [];
     }
     return fields.map(function (f) {
+      if (f.type === "toggle") return [f.label, o[f.key] === f.on ? f.on : f.off];
       return [f.label, String(o[f.key] || "").trim() || "Não informado"];
     });
   }
