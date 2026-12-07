@@ -820,10 +820,10 @@
       '<section class="form-section">' +
       '<h2 class="section-heading">SPDA e Energia Limpa</h2>' +
       '<div class="field-grid">' +
-      '<div class="field"><span class="field-label">Aterramento do SPDA</span>' +
+      '<div class="field field-full"><span class="field-label">Aterramento do SPDA</span>' +
       renderSegmented(["Ferragens da fundação", "Malha"], c.spdaAterramento, "comum.spdaAterramento", true) +
       "</div>" +
-      '<div class="field"><span class="field-label">Descidas do SPDA</span>' +
+      '<div class="field field-full"><span class="field-label">Descidas do SPDA</span>' +
       renderSegmented(["Ferro embutido na estrutura", "Fita de alumínio aparente"], c.spdaDescidas, "comum.spdaDescidas", true) +
       "</div>" +
       '<div class="field field-full"><span class="field-label">Previsão de sistema fotovoltaico</span>' +
