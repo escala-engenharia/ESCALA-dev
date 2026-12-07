@@ -503,7 +503,7 @@
       '<div class="step-header">' +
       '<span class="eyebrow">Etapa 01 de 05 · Obra e Localização</span>' +
       '<h1 class="step-title">Dados do Empreendimento</h1>' +
-      '<p class="step-subtitle">Preencha os dados principais da construção, porte das torres e anexe o arquivo KMZ do terreno.</p>' +
+      '<p class="step-subtitle">Preencha os dados principais da construção e anexe o arquivo KMZ do terreno.</p>' +
       "</div>" +
       '<section class="form-section">' +
       '<h2 class="section-heading">Identificação</h2>' +
