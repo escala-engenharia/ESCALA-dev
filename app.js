@@ -27,7 +27,7 @@
   const STEPS = [
     { id: "obra", short: "01 Obra", label: "Obra e Localização" },
     { id: "voltagem", short: "02 Voltagem", label: "Voltagem e Diretrizes" },
-    { id: "unidades", short: "03 Unidades", label: "Unidades Habitacionais" },
+    { id: "unidades", short: "03 Unidades", label: "Unidades" },
     { id: "comum", short: "04 Área Comum", label: "Área Comum e Sistemas" },
     { id: "revisao", short: "05 Revisão", label: "Revisão e Envio" }
   ];
@@ -101,6 +101,54 @@
     { id: "cm_ev_charger", name: "Carregador de Veículo Elétrico", voltage: "220V", impact: true, models: [], note: "Impacta entrada de energia." },
     { id: "cm_microondas", name: "Forno Micro-ondas", voltage: "127V", impact: false, models: [], note: "" }
   ];
+
+
+  const COMMERCIAL_UNIT_CATALOG = [
+    { id: "ac_split_1", name: "Ar-Condicionado Split", voltage: "220V", impact: true, models: MODEL_LISTS.split, note: "Circuito exclusivo." },
+    { id: "ac_multisplit", name: "Ar-Condicionado Multisplit", voltage: "220V", impact: true, models: MODEL_LISTS.multisplit, note: "Circuito exclusivo." },
+    { id: "ac_cassete", name: "Ar-Condicionado Cassete / Piso-teto", voltage: "220V", impact: true, models: MODEL_LISTS.split, note: "Circuito exclusivo." },
+    { id: "chuveiro_eletrico", name: "Chuveiro elétrico (vestiário)", voltage: "220V", impact: true, models: MODEL_LISTS.chuveiro, note: "Circuito exclusivo." },
+    { id: "boiler", name: "Aquecedor de água elétrico (boiler)", voltage: "220V", impact: true, models: [], note: "Circuito exclusivo." },
+    { id: "microondas", name: "Forno Micro-ondas", voltage: "127V", impact: false, models: [], note: "Sem circuito exclusivo." },
+    { id: "cafeteira", name: "Cafeteira elétrica", voltage: "127V", impact: false, models: [], note: "Sem circuito exclusivo." },
+    { id: "cooktop_inducao", name: "Cooktop de Indução", voltage: "220V", impact: true, models: MODEL_LISTS.cooktop, note: "Inclusão impacta a entrada de energia." },
+    { id: "forno_eletrico", name: "Forno Elétrico", voltage: "220V", impact: true, models: MODEL_LISTS.forno, note: "Inclusão impacta a entrada de energia." },
+    { id: "fritadeira", name: "Fritadeira elétrica", voltage: "220V", impact: true, models: [], note: "Circuito exclusivo." },
+    { id: "chapa", name: "Chapa elétrica", voltage: "220V", impact: true, models: [], note: "Circuito exclusivo." },
+    { id: "refrig_comercial", name: "Refrigeração comercial (câmara fria / balcão)", voltage: "220V", impact: true, models: [], note: "Impacta entrada de energia." },
+    { id: "exaustor", name: "Exaustor", voltage: "127V", impact: false, models: [], note: "Sem circuito exclusivo." },
+    { id: "letreiro", name: "Letreiro / fachada iluminada", voltage: "127V", impact: false, models: [], note: "" },
+    { id: "rack_ti", name: "Rack de TI / servidor", voltage: "127V", impact: false, models: [], note: "" }
+  ];
+
+  const KIND_LOJA = "Loja / Sala";
+
+  function unitKindsForTipo(tipo) {
+    if (tipo === "Condomínio de casas") return ["Casa"];
+    if (tipo === "Condomínio de prédios") return ["Apartamento"];
+    if (tipo === "Misto (residencial + comercial)") return ["Apartamento", KIND_LOJA];
+    if (tipo === "Comercial") return [KIND_LOJA];
+    return ["Apartamento", "Casa"];
+  }
+
+  function unitCatalog(kind) {
+    return kind === KIND_LOJA ? COMMERCIAL_UNIT_CATALOG : UNIT_EQUIPMENT_CATALOG;
+  }
+
+  function normalizeUnitKinds() {
+    const kinds = unitKindsForTipo(state.obra.tipoConstrucao);
+    state.unidades.forEach(function (u) {
+      if (kinds.indexOf(u.kind) === -1) u.kind = kinds[0];
+    });
+  }
+
+  function step3Texts(tipo) {
+    if (tipo === "Condomínio de casas") return { title: "Configure as casas.", label: "Casas", vdi: "na casa" };
+    if (tipo === "Condomínio de prédios") return { title: "Configure os apartamentos.", label: "Apartamentos", vdi: "no apartamento" };
+    if (tipo === "Misto (residencial + comercial)") return { title: "Configure os apartamentos e as lojas.", label: "Apartamentos e lojas", vdi: "na unidade" };
+    if (tipo === "Comercial") return { title: "Configure as lojas e salas.", label: "Lojas e salas", vdi: "na loja / sala" };
+    return { title: "Configure os apartamentos ou casas.", label: "Unidades", vdi: "na unidade" };
+  }
 
   function createUnitType(index) {
     return {
@@ -860,17 +908,22 @@
   }
 
   function renderStep3() {
+    normalizeUnitKinds();
     const idx = Math.min(state.activeUnitIndex, state.unidades.length - 1);
     state.activeUnitIndex = idx;
     const unit = state.unidades[idx];
-    const activeCount = UNIT_EQUIPMENT_CATALOG.filter(function (item) {
+    const kinds = unitKindsForTipo(state.obra.tipoConstrucao);
+    const texts = step3Texts(state.obra.tipoConstrucao);
+    const catalog = unitCatalog(unit.kind);
+    const isLoja = unit.kind === KIND_LOJA;
+    const activeCount = catalog.filter(function (item) {
       return unit.equipments[item.id] && unit.equipments[item.id].enabled;
     }).length;
 
     return (
       '<div class="step-header">' +
-      '<span class="eyebrow">Etapa 03 de 05 · Unidades Habitacionais</span>' +
-      '<h1 class="step-title">Configure os apartamentos ou casas.</h1>' +
+      '<span class="eyebrow">Etapa 03 de 05 · ' + esc(texts.label) + "</span>" +
+      '<h1 class="step-title">' + esc(texts.title) + "</h1>" +
       '<p class="step-subtitle">Ative somente os equipamentos que existirão neste tipo de unidade. Itens críticos já sinalizam impacto na entrada de energia.</p>' +
       "</div>" +
       '<div class="type-bar">' +
@@ -898,16 +951,18 @@
       "</div>" +
       '<section class="form-section" style="border-top:0;padding-top:0;margin-top:0">' +
       '<div class="field-grid">' +
-      '<div class="field"><span class="field-label">Modalidade</span>' +
-      renderSegmented(["Apartamento", "Casa"], unit.kind, "unit.kind", true) +
-      "</div>" +
+      (kinds.length > 1
+        ? '<div class="field"><span class="field-label">Modalidade</span>' +
+          renderSegmented(kinds, unit.kind, "unit.kind", true) +
+          "</div>"
+        : "") +
       '<div class="field"><label for="uName">Identificação da variação</label><input id="uName" class="input" type="text" value="' +
       esc(unit.name) +
       '" data-unit-prop="name" /></div>' +
       '<div class="field"><label for="uQty">Quantidade de unidades</label><input id="uQty" class="input" type="number" min="0" placeholder="Ex.: 64" value="' +
       esc(unit.qty) +
       '" data-unit-prop="qty" /></div>' +
-      '<div class="field"><label for="uArea">Área privativa (m²)</label><input id="uArea" class="input" type="number" min="0" step="0.01" placeholder="Ex.: 72,5" value="' +
+      '<div class="field"><label for="uArea">' + (isLoja ? "Área da loja / sala (m²)" : "Área privativa (m²)") + '</label><input id="uArea" class="input" type="number" min="0" step="0.01" placeholder="Ex.: 72,5" value="' +
       esc(unit.area) +
       '" data-unit-prop="area" /></div>' +
       "</div>" +
@@ -920,18 +975,18 @@
       '<span class="equip-count">' +
       activeCount +
       " selecionado(s) de " +
-      UNIT_EQUIPMENT_CATALOG.length +
+      catalog.length +
       "</span>" +
       renderSegmented(["Todos", "Apenas marcados"], state.unitFilterOnlyActive ? "Apenas marcados" : "Todos", "ui.unitFilter", false) +
       "</div>" +
-      renderEquipList(UNIT_EQUIPMENT_CATALOG, unit.equipments, "unit", state.unitFilterOnlyActive) +
+      renderEquipList(catalog, unit.equipments, "unit", state.unitFilterOnlyActive) +
       "</section>" +
       '<section class="form-section">' +
       '<h2 class="section-heading">Pontos de Sistemas (' +
       esc(unit.name) +
       ")</h2>" +
       '<p class="section-desc">Defina a central de sistemas e os ambientes para TV, telefone, internet e USB.</p>' +
-      '<div class="field" style="margin-bottom:14px"><span class="field-label">Haverá central de sistemas (quadro VDI) no apartamento?</span>' +
+      '<div class="field" style="margin-bottom:14px"><span class="field-label">Haverá central de sistemas (quadro VDI) ' + esc(isLoja ? "na loja / sala" : texts.vdi) + '?</span>' +
       renderSegmented(["Não", "Sim"], unit.systems.central, "unit.systems.central", false) +
       "</div>" +
       renderSystemPoints(
@@ -1186,10 +1241,10 @@
       "</div>" +
       "</div>" +
       '<div class="summary-block">' +
-      '<div class="summary-head"><h2 class="summary-title">03 · Unidades Habitacionais</h2><button type="button" class="btn-edit-link" data-jump="2">Editar</button></div>' +
+      '<div class="summary-head"><h2 class="summary-title">03 · ' + esc(step3Texts(state.obra.tipoConstrucao).label) + '</h2><button type="button" class="btn-edit-link" data-jump="2">Editar</button></div>' +
       state.unidades
         .map(function (u) {
-          const list = summarizeEquipments(UNIT_EQUIPMENT_CATALOG, u.equipments);
+          const list = summarizeEquipments(unitCatalog(u.kind), u.equipments);
           return (
             '<div style="margin-bottom:16px">' +
             '<div class="summary-v" style="font-weight:600;margin-bottom:6px">' +
@@ -1518,7 +1573,7 @@
       chk.addEventListener("change", function () {
         const scope = chk.dataset.equipToggle;
         const id = chk.dataset.id;
-        const catalog = scope === "unit" ? UNIT_EQUIPMENT_CATALOG : COMMON_EQUIPMENT_CATALOG;
+        const catalog = scope === "unit" ? unitCatalog(state.unidades[state.activeUnitIndex].kind) : COMMON_EQUIPMENT_CATALOG;
         const targetMap = scope === "unit" ? state.unidades[state.activeUnitIndex].equipments : state.comum.equipments;
         const spec = catalog.find(function (x) {
           return x.id === id;
@@ -1698,7 +1753,15 @@
         acesso: state.acesso,
         obra: state.obra,
         voltagem: state.voltagem,
-        unidades: state.unidades,
+        unidades: state.unidades.map(function (u) {
+          const allowed = {};
+          unitCatalog(u.kind).forEach(function (item) { allowed[item.id] = true; });
+          const equipments = {};
+          Object.keys(u.equipments || {}).forEach(function (id) {
+            if (allowed[id]) equipments[id] = u.equipments[id];
+          });
+          return Object.assign({}, u, { equipments: equipments });
+        }),
         areaComum: state.comum,
         observacoesFinais: state.observacoesFinais
       };

@@ -32,7 +32,20 @@
     cm_esteira: "Esteira Academia",
     cm_chopeira_220: "Chopeira 220V",
     cm_hidro: "Hidro Elétrica Comum",
-    cm_ev_charger: "Carregador Veículo Elétrico"
+    cm_ev_charger: "Carregador Veículo Elétrico",
+    ac_cassete: "Ar-Condicionado Cassete / Piso-teto",
+    boiler: "Aquecedor de água elétrico (boiler)",
+    fritadeira: "Fritadeira elétrica",
+    chapa: "Chapa elétrica",
+    refrig_comercial: "Refrigeração comercial"
+  };
+
+  const OTHER_NAMES = {
+    cafeteira: "Cafeteira elétrica",
+    letreiro: "Letreiro / fachada iluminada",
+    rack_ti: "Rack de TI / servidor",
+    microondas: "Forno Micro-ondas",
+    exaustor: "Exaustor"
   };
 
   let searchQuery = "";
@@ -230,7 +243,7 @@
         const chips = eqs
           .map(function (id) {
             const item = u.equipments[id];
-            const label = (CRITICAL_IDS[id] || id) + (item.qty ? " · " + item.qty + "x" : "") + (item.model && item.model !== "-" ? " · " + item.model : "");
+            const label = (CRITICAL_IDS[id] || OTHER_NAMES[id] || id) + (item.qty ? " · " + item.qty + "x" : "") + (item.model && item.model !== "-" ? " · " + item.model : "");
             return '<span class="summary-chip' + (CRITICAL_IDS[id] ? " impact" : "") + '">' + esc(label) + "</span>";
           })
           .join("");
@@ -251,7 +264,7 @@
     const commonChips = commonEqs
       .map(function (id) {
         const item = c.equipments[id];
-        const label = (CRITICAL_IDS[id] || id) + (item.qty ? " · " + item.qty + "x" : "") + (item.model && item.model !== "-" ? " · " + item.model : "");
+        const label = (CRITICAL_IDS[id] || OTHER_NAMES[id] || id) + (item.qty ? " · " + item.qty + "x" : "") + (item.model && item.model !== "-" ? " · " + item.model : "");
         return '<span class="summary-chip' + (CRITICAL_IDS[id] ? " impact" : "") + '">' + esc(label) + "</span>";
       })
       .join("");
@@ -282,7 +295,7 @@
       "</div>" +
       "</div>" +
       '<div class="summary-block">' +
-      '<h3 class="summary-title" style="margin-bottom:10px">03 · Unidades Habitacionais</h3>' +
+      '<h3 class="summary-title" style="margin-bottom:10px">03 · Unidades</h3>' +
       unitBlocks +
       "</div>" +
       '<div class="summary-block">' +
