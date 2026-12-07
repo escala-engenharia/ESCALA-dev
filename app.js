@@ -776,9 +776,9 @@
         "fTipoLabel"
       ) +
       "</div>" +
-      '<div class="field"><label for="fCep">CEP <span class="field-hint">opcional</span> <span class="cep-status" id="cepStatus">' +
+      '<div class="field"><label for="fCep">CEP <span class="cep-status" id="cepStatus">' +
       esc(cepLookupStatus) +
-      '</span></label><input id="fCep" class="input" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000" value="' +
+      '</span><span class="field-hint field-hint-end">opcional</span></label><input id="fCep" class="input" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000" value="' +
       esc(o.cep) +
       '" data-cep="true" /></div>' +
       '<div class="field"><label for="fCid">Cidade / Estado</label><input id="fCid" class="input" type="text" placeholder="Ex.: Ribeirão Preto / SP" value="' +

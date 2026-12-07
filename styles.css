@@ -2415,3 +2415,7 @@ a.module-card:hover .module-go {
 .seg-wrap.is-invalid .segmented {
   box-shadow: 0 0 0 1px #D92D20, 0 0 0 4px rgba(217, 45, 32, 0.12);
 }
+
+.field-hint-end {
+  margin-left: auto;
+}
