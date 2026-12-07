@@ -2276,6 +2276,7 @@ a.module-card:hover .module-go {
   margin-top: 8px;
 }
 
-.choice-wrap.is-invalid .choice-card {
+.select.is-invalid {
   border-color: #D92D20;
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.12);
 }

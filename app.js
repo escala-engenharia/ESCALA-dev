@@ -584,20 +584,15 @@
       '<h2 class="section-heading">Identificação</h2>' +
       '<p class="section-desc">Informações básicas do projeto e do responsável pelo briefing.</p>' +
       '<div class="field-grid">' +
-      '<div class="field field-full"><span class="field-label">Tipo de construção</span>' +
-      '<div id="fTipo" class="choice-wrap">' +
-      renderChoiceCards(
-        [
-          { value: "Condomínio de casas", label: "Condomínio de casas" },
-          { value: "Condomínio de prédios", label: "Condomínio de prédios" },
-          { value: "Misto (residencial + comercial)", label: "Misto", desc: "Residencial + comercial" },
-          { value: "Comercial", label: "Comercial" }
-        ],
-        o.tipoConstrucao,
-        "obra.tipoConstrucao",
-        "choice-stack"
-      ) +
-      "</div></div>" +
+      '<div class="field field-full"><label for="fTipo">Tipo de construção</label>' +
+      '<select id="fTipo" class="select" data-bind="obra.tipoConstrucao">' +
+      '<option value=""' + (o.tipoConstrucao ? "" : " selected") + ' disabled>Selecione o tipo de construção</option>' +
+      ["Condomínio de casas", "Condomínio de prédios", "Misto (residencial + comercial)", "Comercial"]
+        .map(function (t) {
+          return '<option value="' + esc(t) + '"' + (o.tipoConstrucao === t ? " selected" : "") + ">" + esc(t) + "</option>";
+        })
+        .join("") +
+      "</select></div>" +
       '<div class="field"><label for="fProp">Nome do proprietário / construtora</label><input id="fProp" class="input" type="text" placeholder="Ex.: Construtora Horizonte" value="' +
       esc(o.proprietario) +
       '" data-bind="obra.proprietario" /></div>' +
