@@ -520,12 +520,11 @@
         [
           { value: "Econômico", label: "Econômico" },
           { value: "Médio", label: "Médio" },
-          { value: "Alto", label: "Alto" },
-          { value: "Luxo", label: "Luxo" }
+          { value: "Alto", label: "Alto" }
         ],
         o.padrao,
         "obra.padrao",
-        "choice-grid four-col"
+        "choice-grid"
       ) +
       "</div>" +
       '<div class="field field-full"><label for="fResp">Responsável pelo projeto (contato)</label><input id="fResp" class="input" type="text" placeholder="Nome completo e telefone/e-mail" value="' +
