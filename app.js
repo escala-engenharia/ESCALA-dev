@@ -2,6 +2,27 @@
   "use strict";
 
   const STORAGE_KEY = "escala_briefing_eletrico_v1";
+  const SPLASH_SESSION_KEY = "escala_briefing_splash_seen_v1";
+  const S = window.EscalaStore;
+
+  let submitConfirmedMsg = "";
+
+  const BUILTIN_KEYS = {
+    "ESC-DEMO": {
+      chave: "ESC-DEMO",
+      proprietario: "Construtora Exemplo",
+      empreendimento: "Residencial Parque Horizonte",
+      cidadeUf: "Ribeirão Preto / SP"
+    }
+  };
+
+  function encodeKeyPayload(obj) {
+    return S.encodeKeyPayload(obj);
+  }
+
+  function decodeKeyPayload(raw) {
+    return S.decodeKeyPayload(raw);
+  }
 
   const STEPS = [
     { id: "obra", short: "01 Obra", label: "Obra e Localização" },
@@ -100,10 +121,16 @@
 
   function createDefaultState() {
     return {
+      screen: "welcome",
       step: 0,
       activeUnitIndex: 0,
       unitFilterOnlyActive: false,
       commonFilterOnlyActive: false,
+      acesso: {
+        chave: "",
+        confirmado: false,
+        origemLink: ""
+      },
       obra: {
         proprietario: "",
         empreendimento: "",
@@ -167,6 +194,7 @@
       return {
         ...base,
         ...parsed,
+        acesso: { ...base.acesso, ...(parsed.acesso || {}) },
         obra: { ...base.obra, ...(parsed.obra || {}) },
         voltagem: { ...base.voltagem, ...(parsed.voltagem || {}) },
         comum: {
@@ -183,14 +211,45 @@
 
   let state = loadState();
   let cepLookupStatus = "";
+  let keyInputError = "";
+  let activeCandidate = null;
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlInvite = decodeKeyPayload(urlParams.get("k"));
+  if (urlInvite) {
+    activeCandidate = urlInvite;
+    if (!state.acesso.confirmado || (urlInvite.chave && state.acesso.chave !== urlInvite.chave)) {
+      state.screen = "welcome";
+    }
+  }
 
   const mount = document.getElementById("stepMount");
   const progressFill = document.getElementById("progressFill");
   const stepPills = document.getElementById("stepPills");
+  const actionBar = document.getElementById("actionBar");
+  const brandHome = document.getElementById("brandHome");
   const btnPrev = document.getElementById("btnPrev");
   const btnNext = document.getElementById("btnNext");
   const btnReset = document.getElementById("btnReset");
   const saveIndicator = document.getElementById("saveIndicator");
+  const linkModal = document.getElementById("linkModal");
+  const btnCloseModal = document.getElementById("btnCloseModal");
+  const btnGenCopy = document.getElementById("btnGenCopy");
+  const genChave = document.getElementById("genChave");
+  const genCidade = document.getElementById("genCidade");
+  const genProp = document.getElementById("genProp");
+  const genEmp = document.getElementById("genEmp");
+  const genStatus = document.getElementById("genStatus");
+  const genResultWrap = document.getElementById("genResultWrap");
+  const genResultUrl = document.getElementById("genResultUrl");
+
+  function closeSplash() {
+    if (window.EscalaSplash) window.EscalaSplash.close();
+  }
+
+  function playSplash(force) {
+    if (window.EscalaSplash) window.EscalaSplash.play(force);
+  }
 
   function persist(silent) {
     try {
@@ -848,6 +907,59 @@
       });
   }
 
+  function renderWelcome() {
+    const candidate = activeCandidate;
+    const actionBlock = candidate
+      ? '<div class="confirm-card">' +
+        '<div class="confirm-card-head">' +
+        '<span class="confirm-kicker">Confirmação do Empreendimento</span>' +
+        (candidate.chave ? '<span class="key-pill">' + esc(candidate.chave) + "</span>" : "") +
+        "</div>" +
+        '<div class="confirm-card-body">' +
+        '<div class="summary-item"><span class="summary-k">Construtora / Proprietário</span><span class="summary-v">' +
+        esc(candidate.proprietario || "A preencher") +
+        "</span></div>" +
+        '<div class="summary-item"><span class="summary-k">Empreendimento</span><span class="summary-v">' +
+        esc(candidate.empreendimento || "A preencher") +
+        "</span></div>" +
+        (candidate.cidadeUf
+          ? '<div class="summary-item full"><span class="summary-k">Cidade / Estado</span><span class="summary-v">' +
+            esc(candidate.cidadeUf) +
+            "</span></div>"
+          : "") +
+        "</div>" +
+        '<div class="confirm-actions">' +
+        '<button type="button" class="btn-primary" id="btnConfirmProject">Confirmar empreendimento e começar</button>' +
+        '<button type="button" class="text-link-subtle" id="btnSwitchKey">Não é este empreendimento? Trocar chave</button>' +
+        "</div>" +
+        "</div>"
+      : '<div class="key-entry-card">' +
+        '<label class="field-label" for="inputProjectKey">Chave do empreendimento <span class="field-hint">Ex. teste: ESC-DEMO</span></label>' +
+        '<div class="key-entry-row">' +
+        '<input id="inputProjectKey" class="input" type="text" placeholder="Digite a chave recebida da Escala" />' +
+        '<button type="button" class="btn-primary" id="btnValidateKey">Validar chave</button>' +
+        "</div>" +
+        (keyInputError ? '<p class="key-error">' + esc(keyInputError) + "</p>" : "") +
+        '<div style="margin-top:14px">' +
+        '<button type="button" class="text-link-subtle" id="btnStartFree">Continuar sem chave (preenchimento livre) →</button>' +
+        "</div>" +
+        "</div>";
+
+    return (
+      '<div class="welcome-shell">' +
+      '<span class="eyebrow">Escala Engenharia · Projetos Elétricos</span>' +
+      '<h1 class="welcome-title">Briefing técnico do seu empreendimento.</h1>' +
+      '<p class="welcome-lead">Em cerca de 5 minutos, reunimos os dados da obra, diretrizes de tensão e equipamentos previstos para iniciar o projeto elétrico sem retrabalho.</p>' +
+      '<div class="welcome-steps">' +
+      '<div class="welcome-row"><span class="welcome-num">01</span><div><div class="welcome-row-title">Obra e Localização</div><div class="welcome-row-desc">Torres, pavimentos, faseamento, endereço e arquivo .KMZ do terreno.</div></div></div>' +
+      '<div class="welcome-row"><span class="welcome-num">02</span><div><div class="welcome-row-title">Diretrizes de Voltagem</div><div class="welcome-row-desc">Tensão principal da cidade e confirmação da solução mais econômica para iluminação e tomadas.</div></div></div>' +
+      '<div class="welcome-row"><span class="welcome-num">03</span><div><div class="welcome-row-title">Equipamentos e Sistemas</div><div class="welcome-row-desc">Cargas das unidades habitacionais e áreas comuns (CFTV, gerador, SPDA e infraestrutura).</div></div></div>' +
+      "</div>" +
+      actionBlock +
+      "</div>"
+    );
+  }
+
   function renderStep5() {
     const o = state.obra;
     const v = state.voltagem;
@@ -863,6 +975,7 @@
       '<div class="summary-block">' +
       '<div class="summary-head"><h2 class="summary-title">01 · Obra e Localização</h2><button type="button" class="btn-edit-link" data-jump="0">Editar</button></div>' +
       '<div class="summary-grid">' +
+      '<div class="summary-item"><span class="summary-k">Chave do empreendimento</span><span class="summary-v">' + esc(state.acesso.chave || "Preenchimento livre") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Proprietário / Construtora</span><span class="summary-v">' + esc(o.proprietario || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Empreendimento</span><span class="summary-v">' + esc(o.empreendimento || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Padrão</span><span class="summary-v">' + esc(o.padrao) + "</span></div>" +
@@ -937,14 +1050,32 @@
       esc(state.observacoesFinais) +
       "</textarea></div>" +
       '<div class="export-actions">' +
-      '<button type="button" class="btn-primary" id="btnPrintPdf">Imprimir / Salvar PDF</button>' +
-      '<button type="button" class="btn-secondary" id="btnDownloadJson">Baixar JSON do Briefing</button>' +
+      '<button type="button" class="btn-primary" id="btnSubmitBriefing">Enviar Briefing para a Escala</button>' +
+      '<button type="button" class="btn-secondary" id="btnPrintPdf">Imprimir / Salvar PDF</button>' +
+      '<button type="button" class="btn-secondary" id="btnDownloadJson">Baixar JSON</button>' +
       "</div>" +
+      (submitConfirmedMsg
+        ? '<div class="submit-banner">' +
+          '<span class="file-check" aria-hidden="true">✓</span>' +
+          '<div><strong>' + esc(submitConfirmedMsg) + '</strong><div class="equip-note">A equipe da Escala já recebeu as informações e entra em contato se precisar de algum ajuste.</div></div>' +
+          "</div>"
+        : "") +
       "</section>"
     );
   }
 
   function renderHeader() {
+    if (state.screen === "welcome") {
+      progressFill.style.width = "8%";
+      stepPills.innerHTML = "";
+      stepPills.style.display = "none";
+      if (actionBar) actionBar.style.display = "none";
+      return;
+    }
+
+    stepPills.style.display = "flex";
+    if (actionBar) actionBar.style.display = "block";
+
     const pct = ((state.step + 1) / STEPS.length) * 100;
     progressFill.style.width = pct + "%";
 
@@ -1190,18 +1321,155 @@
       });
     }
 
+    const btnConfirmProject = document.getElementById("btnConfirmProject");
+    if (btnConfirmProject && activeCandidate) {
+      btnConfirmProject.addEventListener("click", function () {
+        if (activeCandidate.proprietario) state.obra.proprietario = activeCandidate.proprietario;
+        if (activeCandidate.empreendimento) state.obra.empreendimento = activeCandidate.empreendimento;
+        if (activeCandidate.cidadeUf) state.obra.cidadeUf = activeCandidate.cidadeUf;
+        state.acesso = {
+          chave: activeCandidate.chave || "CHAVE-LINK",
+          confirmado: true,
+          origemLink: window.location.search || ""
+        };
+        state.screen = "form";
+        state.step = 0;
+        keyInputError = "";
+        persist();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    const btnSwitchKey = document.getElementById("btnSwitchKey");
+    if (btnSwitchKey) {
+      btnSwitchKey.addEventListener("click", function () {
+        activeCandidate = null;
+        keyInputError = "";
+        render();
+      });
+    }
+
+    const inputProjectKey = document.getElementById("inputProjectKey");
+    const btnValidateKey = document.getElementById("btnValidateKey");
+    function handleValidateKey() {
+      if (!inputProjectKey) return;
+      const raw = inputProjectKey.value.trim();
+      if (!raw) {
+        keyInputError = "Digite uma chave ou clique em continuar sem chave.";
+        render();
+        return;
+      }
+      const upper = raw.toUpperCase();
+      const foundProj = S.findProjectByKey(upper);
+      if (foundProj) {
+        activeCandidate = {
+          chave: foundProj.chave,
+          proprietario: foundProj.proprietario || "",
+          empreendimento: foundProj.empreendimento || "",
+          cidadeUf: foundProj.cidadeUf || ""
+        };
+        keyInputError = "";
+        render();
+        return;
+      }
+      if (BUILTIN_KEYS[upper]) {
+        activeCandidate = BUILTIN_KEYS[upper];
+        keyInputError = "";
+        render();
+        return;
+      }
+      let token = raw;
+      if (raw.indexOf("?k=") !== -1) {
+        token = raw.split("?k=")[1].split("&")[0];
+      }
+      const decoded = decodeKeyPayload(token);
+      if (decoded) {
+        activeCandidate = decoded;
+        keyInputError = "";
+        render();
+        return;
+      }
+      keyInputError = "Chave não localizada. Confira com a equipe da Escala ou teste com ESC-DEMO.";
+      render();
+    }
+    if (btnValidateKey) {
+      btnValidateKey.addEventListener("click", handleValidateKey);
+    }
+    if (inputProjectKey) {
+      inputProjectKey.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          handleValidateKey();
+        }
+      });
+    }
+
+    const btnStartFree = document.getElementById("btnStartFree");
+    if (btnStartFree) {
+      btnStartFree.addEventListener("click", function () {
+        state.acesso = { chave: "", confirmado: false, origemLink: "" };
+        state.screen = "form";
+        state.step = 0;
+        keyInputError = "";
+        persist();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    }
+
+    const btnReplaySplash = document.getElementById("btnReplaySplash");
+    if (btnReplaySplash) {
+      btnReplaySplash.addEventListener("click", function () {
+        playSplash(true);
+      });
+    }
+
+    const btnOpenGenerator = document.getElementById("btnOpenGenerator");
+    if (btnOpenGenerator && linkModal) {
+      btnOpenGenerator.addEventListener("click", function () {
+        if (genChave && !genChave.value) {
+          genChave.value = "ESC-" + new Date().getFullYear() + "-01";
+        }
+        if (genStatus) genStatus.textContent = "";
+        if (genResultWrap) genResultWrap.hidden = true;
+        linkModal.hidden = false;
+      });
+    }
+
+    function buildBriefingPayload() {
+      return {
+        id: "SUB-" + Date.now(),
+        geradoEm: new Date().toISOString(),
+        versaoModelo: "FichaBriefing-EL-V06-Web",
+        acesso: state.acesso,
+        obra: state.obra,
+        voltagem: state.voltagem,
+        unidades: state.unidades,
+        areaComum: state.comum,
+        observacoesFinais: state.observacoesFinais
+      };
+    }
+
+    const btnSubmitBriefing = document.getElementById("btnSubmitBriefing");
+    if (btnSubmitBriefing) {
+      btnSubmitBriefing.addEventListener("click", function () {
+        const payload = buildBriefingPayload();
+        try {
+          S.addSubmission(payload);
+          submitConfirmedMsg = "Briefing enviado com sucesso!";
+          render();
+        } catch (_) {
+          submitConfirmedMsg = "Não foi possível salvar localmente — use Baixar JSON.";
+          render();
+        }
+      });
+    }
+
     const btnDownloadJson = document.getElementById("btnDownloadJson");
     if (btnDownloadJson) {
       btnDownloadJson.addEventListener("click", function () {
-        const payload = {
-          geradoEm: new Date().toISOString(),
-          versaoModelo: "FichaBriefing-EL-V06-Web",
-          obra: state.obra,
-          voltagem: state.voltagem,
-          unidades: state.unidades,
-          areaComum: state.comum,
-          observacoesFinais: state.observacoesFinais
-        };
+        const payload = buildBriefingPayload();
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -1216,7 +1484,9 @@
 
   function render() {
     renderHeader();
-    if (state.step === 0) mount.innerHTML = renderStep1();
+    if (state.screen === "welcome") {
+      mount.innerHTML = renderWelcome();
+    } else if (state.step === 0) mount.innerHTML = renderStep1();
     else if (state.step === 1) mount.innerHTML = renderStep2();
     else if (state.step === 2) mount.innerHTML = renderStep3();
     else if (state.step === 3) mount.innerHTML = renderStep4();
@@ -1224,9 +1494,62 @@
     bindEvents();
   }
 
+  if (brandHome) {
+    brandHome.addEventListener("click", function (e) {
+      e.preventDefault();
+      state.screen = "welcome";
+      persist(true);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  if (btnCloseModal && linkModal) {
+    btnCloseModal.addEventListener("click", function () {
+      linkModal.hidden = true;
+    });
+    linkModal.addEventListener("click", function (e) {
+      if (e.target === linkModal) linkModal.hidden = true;
+    });
+  }
+
+  if (btnGenCopy) {
+    btnGenCopy.addEventListener("click", function () {
+      const chave = (genChave && genChave.value.trim().toUpperCase()) || "ESC-2026-01";
+      const proprietario = (genProp && genProp.value.trim()) || "";
+      const empreendimento = (genEmp && genEmp.value.trim()) || "";
+      const cidadeUf = (genCidade && genCidade.value.trim()) || "";
+      if (!empreendimento) {
+        if (genStatus) genStatus.textContent = "Informe ao menos o nome do empreendimento.";
+        return;
+      }
+      const fullUrl = S.buildClientUrl({
+        chave: chave,
+        proprietario: proprietario,
+        empreendimento: empreendimento,
+        cidadeUf: cidadeUf
+      });
+      if (genResultUrl) genResultUrl.value = fullUrl;
+      if (genResultWrap) genResultWrap.hidden = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(fullUrl).then(
+          function () {
+            if (genStatus) genStatus.textContent = "Link copiado para a área de transferência!";
+          },
+          function () {
+            if (genStatus) genStatus.textContent = "Link gerado abaixo — copie manualmente.";
+          }
+        );
+      } else if (genStatus) {
+        genStatus.textContent = "Link gerado abaixo — copie manualmente.";
+      }
+    });
+  }
+
   stepPills.addEventListener("click", function (e) {
     const btn = e.target.closest("[data-step-pill]");
     if (!btn) return;
+    state.screen = "form";
     state.step = Number(btn.dataset.stepPill);
     persist(true);
     render();
@@ -1255,6 +1578,7 @@
     if (window.confirm("Limpar todo o rascunho preenchido até agora?")) {
       state = createDefaultState();
       cepLookupStatus = "";
+      keyInputError = "";
       localStorage.removeItem(STORAGE_KEY);
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1262,4 +1586,5 @@
   });
 
   render();
+  playSplash(false);
 })();

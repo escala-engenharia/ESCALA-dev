@@ -100,6 +100,7 @@ rounded:
 - **iOS Toggle Switches (Equipamentos):** Trilha `46px × 28px`, inativa `#D2D2D7`, ativa `{colors.brandGreen}` (`#328E59`), pino branco `24px`. Ao ativar, revela suavemente Quantidade, Modelo/Potência, Tensão e Observação abaixo da linha.
 - **KMZ Dropzone:** Área tracejada minimalista (`1px dashed #B8C2CC`, fundo `#FAFAFC`, `border-radius: 16px`); ao receber arquivo `.kmz` / `.kml`, exibe nome, tamanho e botão de remover com ícone verde `#328E59`.
 - **Editorial Callout (Recomendação de Voltagem):** Bloco `{colors.surfaceSoft}` (`#F5F5F7`), `border-radius: 14px`, borda esquerda `4px` com `{colors.brandGradient}`, sem fundo amarelo gritante.
+- **Opening Splash & Project Key Confirmation:** Tela inicial branca `#FFFFFF` com a animação SVG oficial do logo da Escala (~3s, com botão discreto `Pular →`), seguida por boas-vindas editorial explicando as 3 frentes do preenchimento e cartão de confirmação de chave/empreendimento (`?k=...` ou chave digitada) antes de iniciar a Etapa 1.
 
 ## 5. Layout Principles
 - **Single Centered Column:** Largura máxima de `720px` (até `760px` nas listas de equipamentos), centralizada com `padding: 40px 24px 96px`.
