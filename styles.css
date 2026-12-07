@@ -2420,34 +2420,25 @@ a.module-card:hover .module-go {
   margin-left: auto;
 }
 
-/* Anexos (Etapa 4) */
-.anexo-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+/* Etapa 4: abas de área + infraestrutura geral */
+.area-note {
+  margin: 0 0 4px;
 }
 
-.anexo-card {
-  padding: 18px;
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-md);
-  background: var(--canvas);
+.group-divider {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 2px solid var(--ink);
 }
 
-.anexo-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  min-height: 30px;
-}
-
-.anexo-title {
-  font-size: 14px;
+.group-heading {
+  margin: 0 0 4px;
+  font-size: 20px;
   font-weight: 700;
   color: var(--ink);
 }
 
-.anexo-add {
-  margin-top: 14px;
+.group-divider + .form-section {
+  border-top: 0;
+  margin-top: 8px;
 }

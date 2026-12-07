@@ -394,6 +394,7 @@
     showStep4Errors = true;
     state.screen = "form";
     state.step = 3;
+    state.activeAreaIndex = Number(step4Missing()[0].replace(/\D/g, "")) + 1;
     persist(true);
     render();
     const first = document.querySelector(".is-invalid");
@@ -1050,51 +1051,121 @@
     );
   }
 
+  function novoSistemasComum() {
+    return JSON.parse(JSON.stringify(createDefaultState().comum.sistemas));
+  }
+
   function novoAnexo() {
-    return { tipo: "", nome: "", pavimentos: "", dentro: "" };
+    return { tipo: "", nome: "", pavimentos: "", dentro: "", equipments: {}, sistemas: novoSistemasComum() };
+  }
+
+  function temAnexos() {
+    return state.obra.anexos === "Sim";
   }
 
   function prepararAnexos() {
     const c = state.comum;
     if (!Array.isArray(c.anexosLista)) c.anexosLista = [];
-    if (state.obra.anexos === "Sim" && !c.anexosLista.length) {
+    if (temAnexos() && !c.anexosLista.length) {
       const a = novoAnexo();
       // Rascunhos antigos tinham só um texto "Quais anexos?" na Etapa 1.
       if (String(state.obra.anexosDescricao || "").trim()) a.dentro = state.obra.anexosDescricao;
       c.anexosLista.push(a);
     }
+    c.anexosLista.forEach(function (a) {
+      if (!a.equipments) a.equipments = {};
+      if (!a.sistemas) a.sistemas = novoSistemasComum();
+    });
+    const max = temAnexos() ? c.anexosLista.length : 0;
+    state.activeAreaIndex = Math.min(Math.max(Number(state.activeAreaIndex) || 0, 0), max);
   }
 
-  function renderAnexos() {
-    if (state.obra.anexos !== "Sim") return "";
-    const lista = state.comum.anexosLista;
+  // Área ativa na Etapa 4: 0 = áreas comuns; 1..n = anexos.
+  function areaAtiva() {
+    const i = temAnexos() ? Number(state.activeAreaIndex) || 0 : 0;
+    return i > 0 ? state.comum.anexosLista[i - 1] || state.comum : state.comum;
+  }
+
+  function nomeAnexo(a, i) {
+    return String(a.nome || "").trim() || "Anexo " + (i + 1);
+  }
+
+  function renderAnexoCampos(a, i) {
+    const id = "anx" + i;
+    const base = "comum.anexosLista." + i + ".";
     return (
-      '<section class="form-section">' +
-      '<h2 class="section-heading">Anexos</h2>' +
-      '<p class="section-desc">Cadastre cada anexo informado na Etapa 1 e o que terá dentro: ambientes, equipamentos e cargas.</p>' +
-      '<div class="anexo-list">' +
-      lista
-        .map(function (a, i) {
-          const id = "anx" + i;
-          return (
-            '<div class="anexo-card">' +
-            '<div class="anexo-head"><span class="anexo-title">Anexo ' + (i + 1) + "</span>" +
-            (lista.length > 1 ? '<button type="button" class="btn-link-danger" data-anexo-remove="' + i + '">Remover</button>' : "") +
-            "</div>" +
-            '<div class="field-grid">' +
-            '<div class="field field-full"><span class="field-label" id="' + id + 'TipoLabel">Tipo</span>' +
-            renderDropdown(id + "Tipo", S.TIPOS_ANEXO, a.tipo, "comum.anexosLista." + i + ".tipo", "Selecione o tipo de anexo", id + "TipoLabel") +
-            "</div>" +
-            '<div class="field"><label for="' + id + 'Nome">Nome</label><input id="' + id + 'Nome" class="input" type="text" placeholder="Ex.: Clube central" value="' + esc(a.nome) + '" data-bind="comum.anexosLista.' + i + '.nome" /></div>' +
-            '<div class="field"><label for="' + id + 'Pav">Pavimentos</label><input id="' + id + 'Pav" class="input" type="number" inputmode="numeric" min="1" placeholder="Ex.: 1" value="' + esc(a.pavimentos) + '" data-bind="comum.anexosLista.' + i + '.pavimentos" /></div>' +
-            '<div class="field field-full"><label for="' + id + 'Dentro">O que terá dentro</label><textarea id="' + id + 'Dentro" class="textarea" placeholder="Ex.: salão de festas, cozinha, sauna, academia, ar-condicionado, bombas da piscina" data-bind="comum.anexosLista.' + i + '.dentro">' + esc(a.dentro) + "</textarea></div>" +
-            "</div>" +
-            "</div>"
-          );
-        })
-        .join("") +
+      '<div class="field-grid">' +
+      '<div class="field field-full"><span class="field-label" id="' + id + 'TipoLabel">Tipo</span>' +
+      renderDropdown(id + "Tipo", S.TIPOS_ANEXO, a.tipo, base + "tipo", "Selecione o tipo de anexo", id + "TipoLabel") +
       "</div>" +
-      '<button type="button" class="btn-secondary-sm anexo-add" id="btnAddAnexo">+ Adicionar anexo</button>' +
+      '<div class="field"><label for="' + id + 'Nome">Nome</label><input id="' + id + 'Nome" class="input" type="text" placeholder="Ex.: Clube central" value="' + esc(a.nome) + '" data-bind="' + base + 'nome" data-anexo-nome /></div>' +
+      '<div class="field"><label for="' + id + 'Pav">Pavimentos</label><input id="' + id + 'Pav" class="input" type="number" inputmode="numeric" min="1" placeholder="Ex.: 1" value="' + esc(a.pavimentos) + '" data-bind="' + base + 'pavimentos" /></div>' +
+      '<div class="field field-full"><label for="' + id + 'Dentro">Ambientes do anexo</label><textarea id="' + id + 'Dentro" class="textarea" placeholder="Ex.: salão de festas, cozinha, sauna, academia, vestiários" data-bind="' + base + 'dentro">' + esc(a.dentro) + "</textarea></div>" +
+      "</div>"
+    );
+  }
+
+  function renderAreaAtiva() {
+    const anexos = temAnexos();
+    const idx = anexos ? state.activeAreaIndex : 0;
+    const alvo = areaAtiva();
+    const lista = state.comum.anexosLista;
+    const anexo = idx > 0 ? lista[idx - 1] : null;
+    const ativos = COMMON_EQUIPMENT_CATALOG.filter(function (item) {
+      return alvo.equipments[item.id] && alvo.equipments[item.id].enabled;
+    }).length;
+
+    const tabs = anexos
+      ? '<div class="type-bar">' +
+        '<div class="type-tabs">' +
+        '<button type="button" class="type-tab' + (idx === 0 ? " active" : "") + '" data-area-tab="0">Áreas comuns</button>' +
+        lista
+          .map(function (a, i) {
+            return '<button type="button" class="type-tab' + (idx === i + 1 ? " active" : "") + '" data-area-tab="' + (i + 1) + '">' + esc(nomeAnexo(a, i)) + "</button>";
+          })
+          .join("") +
+        "</div>" +
+        '<div style="display:flex;gap:8px;align-items:center">' +
+        (anexo && lista.length > 1
+          ? '<button type="button" class="btn-link-danger" data-anexo-remove="' + (idx - 1) + '">Excluir ' + esc(nomeAnexo(anexo, idx - 1)) + "</button>"
+          : "") +
+        '<button type="button" class="btn-secondary-sm" id="btnAddAnexo">+ Adicionar anexo</button>' +
+        "</div>" +
+        "</div>"
+      : "";
+
+    const intro = anexo
+      ? '<section class="form-section" style="border-top:0;padding-top:0;margin-top:0">' +
+        '<h2 class="section-heading">Dados do anexo</h2>' +
+        renderAnexoCampos(anexo, idx - 1) +
+        "</section>"
+      : anexos
+      ? '<p class="section-desc area-note">Equipamentos e pontos das áreas comuns fora dos anexos: térreo, lazer das torres, praças e playground. Cada anexo tem a sua aba.</p>'
+      : "";
+
+    const onde = anexo ? nomeAnexo(anexo, idx - 1) : "Área Comum";
+    return (
+      tabs +
+      intro +
+      '<section class="form-section"' + (anexo || anexos ? "" : ' style="border-top:0;padding-top:0;margin-top:0"') + ">" +
+      '<h2 class="section-heading">Equipamentos · ' + esc(onde) + "</h2>" +
+      '<div class="equip-toolbar">' +
+      '<span class="equip-count">' + ativos + " selecionado(s) de " + COMMON_EQUIPMENT_CATALOG.length + "</span>" +
+      renderSegmented(["Todos", "Apenas marcados"], state.commonFilterOnlyActive ? "Apenas marcados" : "Todos", "ui.commonFilter", false) +
+      "</div>" +
+      renderEquipList(COMMON_EQUIPMENT_CATALOG, alvo.equipments, "common", state.commonFilterOnlyActive) +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Pontos de Sistemas · ' + esc(onde) + "</h2>" +
+      renderSystemPoints(
+        [
+          { key: "tv", label: "Pontos de TV", data: alvo.sistemas.tv, placeholder: anexo ? "Ex.: Salão, academia" : "Ex.: Salão de festas, academia" },
+          { key: "internet", label: "Pontos de Internet", data: alvo.sistemas.internet, placeholder: anexo ? "Ex.: Salão, coworking" : "Ex.: Portaria, coworking, lazer" },
+          { key: "interfone", label: "Pontos de Interfone", data: alvo.sistemas.interfone, placeholder: anexo ? "Ex.: Entrada, cozinha" : "Ex.: Guarita, acessos, lazer" },
+          { key: "usb", label: "Tomada USB", data: alvo.sistemas.usb, placeholder: anexo ? "Ex.: Lounge" : "Ex.: Coworking, lounge" }
+        ],
+        "common"
+      ) +
       "</section>"
     );
   }
@@ -1103,29 +1174,19 @@
     prepararAnexos();
     const c = state.comum;
     const perfil = S.areaComumPerfil(state.obra);
-    const activeCommon = COMMON_EQUIPMENT_CATALOG.filter(function (item) {
-      return c.equipments[item.id] && c.equipments[item.id].enabled;
-    }).length;
 
     return (
       '<div class="step-header">' +
       '<span class="eyebrow">Etapa 04 de 05 · Área Comum e Sistemas</span>' +
       '<h1 class="step-title">Infraestrutura das áreas comuns.</h1>' +
-      '<p class="step-subtitle">Equipamentos de lazer, medição, gerador, tomadas de uso comum, segurança, SPDA e energia limpa.</p>' +
+      '<p class="step-subtitle">' +
+      (temAnexos()
+        ? "Preencha as áreas comuns e cada anexo em sua aba. A infraestrutura geral, abaixo, vale para o empreendimento todo."
+        : "Equipamentos de lazer, medição, gerador, tomadas de uso comum, segurança, SPDA e energia limpa.") +
+      "</p>" +
       "</div>" +
-      renderAnexos() +
-      '<section class="form-section">' +
-      '<h2 class="section-heading">Equipamentos da Área Comum</h2>' +
-      '<div class="equip-toolbar">' +
-      '<span class="equip-count">' +
-      activeCommon +
-      " selecionado(s) de " +
-      COMMON_EQUIPMENT_CATALOG.length +
-      "</span>" +
-      renderSegmented(["Todos", "Apenas marcados"], state.commonFilterOnlyActive ? "Apenas marcados" : "Todos", "ui.commonFilter", false) +
-      "</div>" +
-      renderEquipList(COMMON_EQUIPMENT_CATALOG, c.equipments, "common", state.commonFilterOnlyActive) +
-      "</section>" +
+      renderAreaAtiva() +
+      '<div class="group-divider"><h2 class="group-heading">Infraestrutura geral</h2><p class="section-desc">Vale para o empreendimento todo, uma vez só.</p></div>' +
       '<section class="form-section">' +
       '<h2 class="section-heading">Medição, Segurança e Energia</h2>' +
       '<div class="field-grid">' +
@@ -1230,18 +1291,6 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Pontos de Sistemas (Área Comum)</h2>' +
-      renderSystemPoints(
-        [
-          { key: "tv", label: "Pontos de TV", data: c.sistemas.tv, placeholder: "Ex.: Salão de festas, academia" },
-          { key: "internet", label: "Pontos de Internet", data: c.sistemas.internet, placeholder: "Ex.: Portaria, coworking, lazer" },
-          { key: "interfone", label: "Pontos de Interfone", data: c.sistemas.interfone, placeholder: "Ex.: Guarita, acessos, lazer" },
-          { key: "usb", label: "Tomada USB", data: c.sistemas.usb, placeholder: "Ex.: Coworking, lounge" }
-        ],
-        "common"
-      ) +
-      "</section>" +
-      '<section class="form-section">' +
       '<h2 class="section-heading">SPDA e Energia Limpa</h2>' +
       '<div class="field-grid">' +
       '<div class="field field-full"><span class="field-label">Aterramento do SPDA</span>' +
@@ -1330,6 +1379,18 @@
     const v = state.voltagem;
     const c = state.comum;
     const commonList = summarizeEquipments(COMMON_EQUIPMENT_CATALOG, c.equipments);
+    const anexosRev = temAnexos() ? c.anexosLista || [] : [];
+    function chipsRev(list) {
+      return list.length
+        ? '<div class="summary-chips">' +
+            list
+              .map(function (x) {
+                return '<span class="summary-chip' + (x.impact ? " impact" : "") + '">' + esc(x.text) + "</span>";
+              })
+              .join("") +
+            "</div>"
+        : '<span class="summary-k">Nenhum equipamento selecionado.</span>';
+    }
 
     return (
       '<div class="step-header">' +
@@ -1407,14 +1468,19 @@
         })
         .join("") +
       "</div>" +
-      (commonList.length
-        ? '<div class="summary-chips" style="margin-top:12px">' +
-          commonList
-            .map(function (x) {
-              return '<span class="summary-chip' + (x.impact ? " impact" : "") + '">' + esc(x.text) + "</span>";
+      (anexosRev.length
+        ? '<div style="margin-top:16px"><div class="summary-v" style="font-weight:600;margin-bottom:6px">Áreas comuns</div>' + chipsRev(commonList) + "</div>" +
+          anexosRev
+            .map(function (a, i) {
+              return (
+                '<div style="margin-top:16px"><div class="summary-v" style="font-weight:600;margin-bottom:6px">' + esc(nomeAnexo(a, i)) + "</div>" +
+                chipsRev(summarizeEquipments(COMMON_EQUIPMENT_CATALOG, a.equipments || {})) +
+                "</div>"
+              );
             })
-            .join("") +
-          "</div>"
+            .join("")
+        : commonList.length
+        ? '<div style="margin-top:12px">' + chipsRev(commonList) + "</div>"
         : "") +
       "</div>" +
       '<section class="form-section">' +
@@ -1535,26 +1601,43 @@
       });
     });
 
+    mount.querySelectorAll("[data-area-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.activeAreaIndex = Number(btn.dataset.areaTab);
+        persist();
+        render();
+      });
+    });
+
     const btnAddAnexo = document.getElementById("btnAddAnexo");
     if (btnAddAnexo) {
       btnAddAnexo.addEventListener("click", function () {
         state.comum.anexosLista.push(novoAnexo());
+        state.activeAreaIndex = state.comum.anexosLista.length;
         persist();
         render();
-        const n = state.comum.anexosLista.length - 1;
-        const el = document.getElementById("anx" + n + "Nome");
-        if (el) {
-          el.closest(".anexo-card").scrollIntoView({ behavior: "smooth", block: "center" });
-          el.focus({ preventScroll: true });
-        }
+        const el = document.getElementById("anx" + (state.comum.anexosLista.length - 1) + "Nome");
+        if (el) el.focus();
       });
     }
 
     mount.querySelectorAll("[data-anexo-remove]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        state.comum.anexosLista.splice(Number(btn.dataset.anexoRemove), 1);
+        const i = Number(btn.dataset.anexoRemove);
+        const a = state.comum.anexosLista[i];
+        if (!window.confirm("Excluir " + nomeAnexo(a, i) + " e os equipamentos marcados nele?")) return;
+        state.comum.anexosLista.splice(i, 1);
+        state.activeAreaIndex = Math.max(0, i);
         persist();
         render();
+      });
+    });
+
+    mount.querySelectorAll("[data-anexo-nome]").forEach(function (el) {
+      el.addEventListener("input", function () {
+        const tab = mount.querySelector(".type-tab.active");
+        const i = state.activeAreaIndex - 1;
+        if (tab && i >= 0) tab.textContent = nomeAnexo({ nome: el.value }, i);
       });
     });
 
@@ -1634,7 +1717,7 @@
           state.unidades[state.activeUnitIndex].systems[sysKey].infra = val;
         } else if (key.startsWith("common.infra.")) {
           const sysKey = key.split(".")[2];
-          state.comum.sistemas[sysKey].infra = val;
+          areaAtiva().sistemas[sysKey].infra = val;
         } else {
           setNested(key, val);
         }
@@ -1726,7 +1809,7 @@
         const scope = chk.dataset.equipToggle;
         const id = chk.dataset.id;
         const catalog = scope === "unit" ? unitCatalog(state.unidades[state.activeUnitIndex].kind) : COMMON_EQUIPMENT_CATALOG;
-        const targetMap = scope === "unit" ? state.unidades[state.activeUnitIndex].equipments : state.comum.equipments;
+        const targetMap = scope === "unit" ? state.unidades[state.activeUnitIndex].equipments : areaAtiva().equipments;
         const spec = catalog.find(function (x) {
           return x.id === id;
         });
@@ -1746,7 +1829,7 @@
         const scope = el.dataset.scope;
         const id = el.dataset.id;
         const field = el.dataset.equipField;
-        const targetMap = scope === "unit" ? state.unidades[state.activeUnitIndex].equipments : state.comum.equipments;
+        const targetMap = scope === "unit" ? state.unidades[state.activeUnitIndex].equipments : areaAtiva().equipments;
         if (!targetMap[id]) targetMap[id] = { enabled: true, qty: "1", model: "-", obs: "" };
         targetMap[id][field] = el.value;
         persist();
@@ -1759,7 +1842,7 @@
         if (parts[0] === "unit") {
           state.unidades[state.activeUnitIndex].systems[parts[1]].rooms = el.value;
         } else {
-          state.comum.sistemas[parts[1]].rooms = el.value;
+          areaAtiva().sistemas[parts[1]].rooms = el.value;
         }
         persist();
       });
@@ -1914,7 +1997,7 @@
           });
           return Object.assign({}, u, { equipments: equipments });
         }),
-        areaComum: state.comum,
+        areaComum: Object.assign({}, state.comum, { anexosLista: temAnexos() ? state.comum.anexosLista : [] }),
         observacoesFinais: state.observacoesFinais
       };
     }

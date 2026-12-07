@@ -258,16 +258,37 @@
       })
       .join("");
 
-    const commonEqs = Object.keys(c.equipments || {}).filter(function (id) {
-      return c.equipments[id] && c.equipments[id].enabled;
-    });
-    const commonChips = commonEqs
-      .map(function (id) {
-        const item = c.equipments[id];
-        const label = (CRITICAL_IDS[id] || OTHER_NAMES[id] || id) + (item.qty ? " · " + item.qty + "x" : "") + (item.model && item.model !== "-" ? " · " + item.model : "");
-        return '<span class="summary-chip' + (CRITICAL_IDS[id] ? " impact" : "") + '">' + esc(label) + "</span>";
-      })
-      .join("");
+    function equipChips(map) {
+      return Object.keys(map || {})
+        .filter(function (id) {
+          return map[id] && map[id].enabled;
+        })
+        .map(function (id) {
+          const item = map[id];
+          const label = (CRITICAL_IDS[id] || OTHER_NAMES[id] || id) + (item.qty ? " · " + item.qty + "x" : "") + (item.model && item.model !== "-" ? " · " + item.model : "");
+          return '<span class="summary-chip' + (CRITICAL_IDS[id] ? " impact" : "") + '">' + esc(label) + "</span>";
+        })
+        .join("");
+    }
+    const commonChips = equipChips(c.equipments);
+    const anexos = o.anexos === "Sim" && Array.isArray(c.anexosLista) ? c.anexosLista : [];
+    function areaBlock(title, chips) {
+      return (
+        '<div style="margin-top:12px"><div class="summary-v" style="font-weight:600;margin-bottom:6px">' + esc(title) + "</div>" +
+        (chips ? '<div class="summary-chips">' + chips + "</div>" : '<span class="summary-k">Sem equipamentos marcados.</span>') +
+        "</div>"
+      );
+    }
+    const areaBlocks = anexos.length
+      ? areaBlock("Áreas comuns", commonChips) +
+        anexos
+          .map(function (a, i) {
+            return areaBlock(String(a.nome || "").trim() || "Anexo " + (i + 1), equipChips(a.equipments));
+          })
+          .join("")
+      : commonChips
+      ? '<div class="summary-chips" style="margin-top:10px">' + commonChips + "</div>"
+      : "";
 
     detailBody.innerHTML =
       '<div class="summary-block" style="padding-top:0;border-top:0">' +
@@ -307,7 +328,7 @@
         })
         .join("") +
       "</div>" +
-      (commonChips ? '<div class="summary-chips" style="margin-top:10px">' + commonChips + "</div>" : "") +
+      areaBlocks +
       (sub.observacoesFinais ? '<div class="disclosure" style="margin-top:14px"><strong>Observações finais:</strong> ' + esc(sub.observacoesFinais) + "</div>" : "") +
       '<div class="export-actions">' +
       '<button type="button" class="btn-primary" id="btnDetailPrint">Imprimir / PDF</button>' +

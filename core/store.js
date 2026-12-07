@@ -227,7 +227,7 @@
       const nome = String(a.nome || "").trim() || "Anexo " + (i + 1);
       const partes = [a.tipo || "Tipo não informado"];
       if (String(a.pavimentos || "").trim()) partes.push(a.pavimentos + " pav.");
-      partes.push(String(a.dentro || "").trim() || "Conteúdo não informado");
+      if (String(a.dentro || "").trim()) partes.push(String(a.dentro).trim());
       return ["Anexo · " + nome, partes.join(" · ")];
     });
   }
