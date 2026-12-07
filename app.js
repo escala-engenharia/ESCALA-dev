@@ -134,6 +134,7 @@
       obra: {
         proprietario: "",
         empreendimento: "",
+        tipoConstrucao: "",
         padrao: "Médio",
         responsavel: "",
         responsavelTelefone: "",
@@ -220,6 +221,7 @@
   function step1Missing() {
     const o = state.obra;
     const checks = [
+      ["fTipo", o.tipoConstrucao],
       ["fProp", o.proprietario],
       ["fEmp", o.empreendimento],
       ["fResp", o.responsavel],
@@ -254,6 +256,8 @@
         msg.className = "field-error";
         msg.textContent = id === "fRespEmail" && String(state.obra.responsavelEmail || "").trim()
           ? "Informe um e-mail válido."
+          : id === "fTipo"
+          ? "Escolha o tipo de construção."
           : id === "kmzDropzone"
           ? "Anexe o arquivo KMZ ou KML."
           : "Campo obrigatório.";
@@ -580,6 +584,20 @@
       '<h2 class="section-heading">Identificação</h2>' +
       '<p class="section-desc">Informações básicas do projeto e do responsável pelo briefing.</p>' +
       '<div class="field-grid">' +
+      '<div class="field field-full"><span class="field-label">Tipo de construção</span>' +
+      '<div id="fTipo" class="choice-wrap">' +
+      renderChoiceCards(
+        [
+          { value: "Condomínio de casas", label: "Condomínio de casas" },
+          { value: "Condomínio de prédios", label: "Condomínio de prédios" },
+          { value: "Misto (residencial + comercial)", label: "Misto", desc: "Residencial + comercial" },
+          { value: "Comercial", label: "Comercial" }
+        ],
+        o.tipoConstrucao,
+        "obra.tipoConstrucao",
+        "choice-stack"
+      ) +
+      "</div></div>" +
       '<div class="field"><label for="fProp">Nome do proprietário / construtora</label><input id="fProp" class="input" type="text" placeholder="Ex.: Construtora Horizonte" value="' +
       esc(o.proprietario) +
       '" data-bind="obra.proprietario" /></div>' +
@@ -1054,6 +1072,7 @@
       '<div class="summary-item"><span class="summary-k">Chave do empreendimento</span><span class="summary-v">' + esc(state.acesso.chave || "Preenchimento livre") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Proprietário / Construtora</span><span class="summary-v">' + esc(o.proprietario || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Empreendimento</span><span class="summary-v">' + esc(o.empreendimento || "Não informado") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Tipo de construção</span><span class="summary-v">' + esc(o.tipoConstrucao || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Padrão</span><span class="summary-v">' + esc(o.padrao) + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Responsável</span><span class="summary-v">' + esc(o.responsavel || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Contato / E-mail</span><span class="summary-v">' + esc([o.responsavelTelefone, o.responsavelEmail].filter(Boolean).join(" · ") || "Não informado") + "</span></div>" +

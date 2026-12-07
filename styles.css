@@ -2275,3 +2275,7 @@ a.module-card:hover .module-go {
 .form-section > .field-error {
   margin-top: 8px;
 }
+
+.choice-wrap.is-invalid .choice-card {
+  border-color: #D92D20;
+}
