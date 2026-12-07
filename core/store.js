@@ -171,6 +171,14 @@
             num("pavEdificioGaragem", "Pavimentos do edifício garagem", { placeholder: "Ex.: 3" })
           ])
     );
+    // Elevadores zoneados: só onde há elevadores.
+    if (tipo !== "Condomínio de Casas" && String(o.elevadoresPorTorre == null ? "" : o.elevadoresPorTorre).trim() !== "0") {
+      list.push(
+        toggle("elevadoresZoneados", "Elevadores zoneados", "Cada grupo de elevadores atende só alguns pavimentos", [
+          { key: "zoneamentoElevadores", label: "Zoneamento por pavimento", type: "text", placeholder: "Ex.: Elevadores 1 e 2 do térreo ao 10º; 3 e 4 do 11º ao 20º", full: true }
+        ])
+      );
+    }
 
     // Resolve os campos condicionais (só aparecem com "Sim").
     const out = [];
