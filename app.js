@@ -1,0 +1,1265 @@
+(function () {
+  "use strict";
+
+  const STORAGE_KEY = "escala_briefing_eletrico_v1";
+
+  const STEPS = [
+    { id: "obra", short: "01 Obra", label: "Obra e Localização" },
+    { id: "voltagem", short: "02 Voltagem", label: "Voltagem e Diretrizes" },
+    { id: "unidades", short: "03 Unidades", label: "Unidades Habitacionais" },
+    { id: "comum", short: "04 Área Comum", label: "Área Comum e Sistemas" },
+    { id: "revisao", short: "05 Revisão", label: "Revisão e Envio" }
+  ];
+
+  const MODEL_LISTS = {
+    chuveiro: ["5.500W", "6.500W", "6.800W"],
+    split: ["7.500 BTU/h", "9.000 BTU/h", "12.000 BTU/h", "18.000 BTU/h", "22.000 BTU/h", "24.000 BTU/h", "30.000 BTU/h"],
+    multisplit: ["18.000 BTU/h", "24.000 BTU/h", "27.000 BTU/h", "37.000 BTU/h", "42.000 BTU/h", "51.000 BTU/h", "54.000 BTU/h", "72.000 BTU/h"],
+    cooktop: ["1 Boca", "2 Bocas", "4 Bocas"],
+    forno: ["Até 30 litros", "De 30 a 60 litros", "Acima de 60 litros"],
+    lavalouca: ["6 Serviços", "8 Serviços", "10 Serviços", "12 Serviços", "14 Serviços"],
+    secadora: ["10kg", "11kg", "12kg", "20kg"],
+    lavaseca: [
+      "Lava e Seca - 8,5kg (Lavagem) / 5kg (Secagem)",
+      "Lava e Seca - 9kg (Lavagem) / 9kg (Secagem)",
+      "Lava e Seca - 10kg (Lavagem) / 6kg (Secagem)",
+      "Lava e Seca - 11kg (Lavagem) / 7kg (Secagem)",
+      "Lava e Seca - 13kg (Lavagem) / 8kg (Secagem)",
+      "Lava e Seca - 14kg (Lavagem) / 9kg (Secagem)"
+    ],
+    grill: ["até 1270VA", "acima de 1270VA"],
+    sauna: ["3m³", "6m³", "7,5m³", "10m³", "12,5m³", "15m³", "18m³", "21m³", "25m³", "30m³", "36m³", "40m³", "50m³"]
+  };
+
+  const UNIT_EQUIPMENT_CATALOG = [
+    { id: "chuveiro_eletrico", name: "Chuveiro elétrico", voltage: "220V", impact: true, models: MODEL_LISTS.chuveiro, note: "Circuito exclusivo." },
+    { id: "chuveiro_gas", name: "Chuveiro a gás", voltage: "-", impact: false, models: [], note: "Sem impacto na entrada de energia." },
+    { id: "ac_split_1", name: "Ar-Condicionado Split 1", voltage: "220V", impact: true, models: MODEL_LISTS.split, note: "Circuito exclusivo." },
+    { id: "ac_split_2", name: "Ar-Condicionado Split 2", voltage: "220V", impact: true, models: MODEL_LISTS.split, note: "Circuito exclusivo." },
+    { id: "ac_split_3", name: "Ar-Condicionado Split 3", voltage: "220V", impact: true, models: MODEL_LISTS.split, note: "Circuito exclusivo." },
+    { id: "ac_multisplit", name: "Ar-Condicionado Multisplit", voltage: "220V", impact: true, models: MODEL_LISTS.multisplit, note: "Circuito exclusivo." },
+    { id: "cooktop_eletrico", name: "Cooktop Elétrico", voltage: "220V", impact: true, models: MODEL_LISTS.cooktop, note: "Inclusão impacta a entrada de energia." },
+    { id: "cooktop_inducao", name: "Cooktop de Indução", voltage: "220V", impact: true, models: MODEL_LISTS.cooktop, note: "Inclusão impacta a entrada de energia." },
+    { id: "forno_eletrico", name: "Forno Elétrico", voltage: "220V", impact: true, models: MODEL_LISTS.forno, note: "Inclusão impacta a entrada de energia." },
+    { id: "fogao_gas", name: "Fogão a gás", voltage: "127V", impact: false, models: [], note: "Apenas acionamento elétrico." },
+    { id: "forno_gas", name: "Forno a gás", voltage: "127V", impact: false, models: [], note: "Apenas acionamento elétrico." },
+    { id: "lava_louca_127", name: "Máquina de Lavar Louça (127V)", voltage: "127V", impact: false, models: MODEL_LISTS.lavalouca, note: "Sem circuito exclusivo." },
+    { id: "lava_louca_220", name: "Máquina de Lavar Louça (220V)", voltage: "220V", impact: true, models: MODEL_LISTS.lavalouca, note: "Circuito exclusivo." },
+    { id: "secadora_127", name: "Máquina de Secar Roupa (127V)", voltage: "127V", impact: false, models: MODEL_LISTS.secadora, note: "Sem circuito exclusivo." },
+    { id: "secadora_220", name: "Máquina de Secar Roupa (220V)", voltage: "220V", impact: true, models: MODEL_LISTS.secadora, note: "Circuito exclusivo." },
+    { id: "lava_seca_127", name: "Máquina Lava e Seca (127V)", voltage: "127V", impact: false, models: MODEL_LISTS.lavaseca, note: "Sem circuito exclusivo." },
+    { id: "lava_seca_220", name: "Máquina Lava e Seca (220V)", voltage: "220V", impact: true, models: MODEL_LISTS.lavaseca, note: "Circuito exclusivo." },
+    { id: "aspiracao_central", name: "Aspiração Central", voltage: "220V", impact: false, models: [], note: "" },
+    { id: "churrasqueira_127", name: "Churrasqueira Elétrica (127V)", voltage: "127V", impact: false, models: [], note: "Sem circuito exclusivo." },
+    { id: "churrasqueira_220", name: "Churrasqueira Elétrica (220V)", voltage: "220V", impact: true, models: [], note: "Circuito exclusivo." },
+    { id: "hidro_eletrica", name: "Banheira Hidromassagem (Aquec. Elétrico)", voltage: "220V", impact: true, models: [], note: "Circuito exclusivo." },
+    { id: "microondas", name: "Forno Micro-ondas", voltage: "127V", impact: false, models: [], note: "Sem circuito exclusivo." },
+    { id: "exaustor", name: "Exaustor", voltage: "127V", impact: false, models: [], note: "Sem circuito exclusivo." },
+    { id: "depurador", name: "Depurador", voltage: "127V", impact: false, models: [], note: "Sem circuito exclusivo." },
+    { id: "grill_127", name: "Grill Elétrico (127V)", voltage: "127V", impact: false, models: MODEL_LISTS.grill, note: "Sem circuito exclusivo." },
+    { id: "grill_220", name: "Grill Elétrico (220V)", voltage: "220V", impact: true, models: MODEL_LISTS.grill, note: "Circuito exclusivo." }
+  ];
+
+  const COMMON_EQUIPMENT_CATALOG = [
+    { id: "cm_chuveiro_el", name: "Chuveiro elétrico", voltage: "220V", impact: true, models: MODEL_LISTS.chuveiro, note: "Circuito exclusivo." },
+    { id: "cm_ac_split_1", name: "Ar-Condicionado Split", voltage: "220V", impact: true, models: MODEL_LISTS.split, note: "Circuito exclusivo." },
+    { id: "cm_ac_multisplit", name: "Ar-Condicionado Multisplit", voltage: "220V", impact: true, models: MODEL_LISTS.multisplit, note: "Circuito exclusivo." },
+    { id: "cm_cooktop_el", name: "Cooktop Elétrico", voltage: "220V", impact: true, models: MODEL_LISTS.cooktop, note: "Impacta entrada de energia." },
+    { id: "cm_cooktop_ind", name: "Cooktop de Indução", voltage: "220V", impact: true, models: MODEL_LISTS.cooktop, note: "Impacta entrada de energia." },
+    { id: "cm_forno_el", name: "Forno Elétrico", voltage: "220V", impact: true, models: MODEL_LISTS.forno, note: "Impacta entrada de energia." },
+    { id: "cm_sauna", name: "Sauna", voltage: "220V", impact: true, models: MODEL_LISTS.sauna, note: "Alimentador exclusivo." },
+    { id: "cm_lavadora_ind", name: "Lavadora Industrial", voltage: "220V", impact: true, models: [], note: "Impacta entrada de energia." },
+    { id: "cm_secadora_ind", name: "Secadora Industrial", voltage: "220V", impact: true, models: [], note: "Impacta entrada de energia." },
+    { id: "cm_churrasqueira_220", name: "Churrasqueira Elétrica (220V)", voltage: "220V", impact: true, models: [], note: "Circuito exclusivo." },
+    { id: "cm_grill_220", name: "Grill Elétrico (220V)", voltage: "220V", impact: true, models: MODEL_LISTS.grill, note: "Circuito exclusivo." },
+    { id: "cm_esteira", name: "Esteira (Academia)", voltage: "220V", impact: true, models: [], note: "Impacta entrada de energia." },
+    { id: "cm_bicicleta", name: "Bicicleta Ergométrica", voltage: "127V", impact: false, models: [], note: "" },
+    { id: "cm_chopeira_127", name: "Chopeira Elétrica (127V)", voltage: "127V", impact: false, models: [], note: "Sem circuito exclusivo." },
+    { id: "cm_chopeira_220", name: "Chopeira Elétrica (220V)", voltage: "220V", impact: true, models: [], note: "Circuito exclusivo." },
+    { id: "cm_hidro", name: "Banheira Hidromassagem (Aquec. Elétrico)", voltage: "220V", impact: true, models: [], note: "Circuito exclusivo." },
+    { id: "cm_ev_charger", name: "Carregador de Veículo Elétrico", voltage: "220V", impact: true, models: [], note: "Impacta entrada de energia." },
+    { id: "cm_microondas", name: "Forno Micro-ondas", voltage: "127V", impact: false, models: [], note: "" }
+  ];
+
+  function createUnitType(index) {
+    return {
+      name: "Tipo " + index,
+      kind: "Apartamento",
+      qty: "",
+      area: "",
+      equipments: {},
+      systems: {
+        central: "Não",
+        tv: { infra: "Seca", rooms: "" },
+        telefone: { infra: "Seca", rooms: "" },
+        internet: { infra: "Seca", rooms: "" },
+        usb: { infra: "Não existe", rooms: "" }
+      }
+    };
+  }
+
+  function createDefaultState() {
+    return {
+      step: 0,
+      activeUnitIndex: 0,
+      unitFilterOnlyActive: false,
+      commonFilterOnlyActive: false,
+      obra: {
+        proprietario: "",
+        empreendimento: "",
+        padrao: "Médio",
+        responsavel: "",
+        cep: "",
+        cidadeUf: "",
+        endereco: "",
+        numTorres: "",
+        numPavimentos: "",
+        faseado: "Não",
+        fasesDetalhes: "",
+        kmz: null
+      },
+      voltagem: {
+        cidadeTensao: "127 / 220 V",
+        cidadeTensaoOutra: "",
+        preferenciaCliente: "Misto (220 V + 127 V)",
+        confirmacaoEconomica: "Sim",
+        justificativaCliente: ""
+      },
+      unidades: [createUnitType(1)],
+      comum: {
+        equipments: {},
+        medicaoBusway: "Não",
+        medicaoGas: "Não",
+        cftvProjeto: "Não",
+        cftvPreverPontos: "Sim",
+        cftvAmbientes: "",
+        gerador: "Não",
+        geradorLocal: "",
+        geradorCargas: "",
+        dafee: "Não",
+        tomadasHall: "127 V",
+        tomadasImplantacao: "127 V",
+        alarmePerimetral: "Não",
+        garagemAcionamento: "Sensor de presença",
+        garagemOutro: "",
+        sistemas: {
+          tv: { infra: "Seca", rooms: "" },
+          internet: { infra: "Seca", rooms: "" },
+          interfone: { infra: "Seca", rooms: "" },
+          usb: { infra: "Não existe", rooms: "" }
+        },
+        portariaFacial: "Não",
+        portariaBiometria: "Não",
+        spdaAterramento: "Ferragens da fundação",
+        spdaDescidas: "Ferro embutido na estrutura",
+        fotovoltaico: "Não"
+      },
+      observacoesFinais: ""
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDefaultState();
+      const parsed = JSON.parse(raw);
+      const base = createDefaultState();
+      return {
+        ...base,
+        ...parsed,
+        obra: { ...base.obra, ...(parsed.obra || {}) },
+        voltagem: { ...base.voltagem, ...(parsed.voltagem || {}) },
+        comum: {
+          ...base.comum,
+          ...(parsed.comum || {}),
+          sistemas: { ...base.comum.sistemas, ...((parsed.comum && parsed.comum.sistemas) || {}) }
+        },
+        unidades: Array.isArray(parsed.unidades) && parsed.unidades.length ? parsed.unidades : base.unidades
+      };
+    } catch (_) {
+      return createDefaultState();
+    }
+  }
+
+  let state = loadState();
+  let cepLookupStatus = "";
+
+  const mount = document.getElementById("stepMount");
+  const progressFill = document.getElementById("progressFill");
+  const stepPills = document.getElementById("stepPills");
+  const btnPrev = document.getElementById("btnPrev");
+  const btnNext = document.getElementById("btnNext");
+  const btnReset = document.getElementById("btnReset");
+  const saveIndicator = document.getElementById("saveIndicator");
+
+  function persist(silent) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!silent && saveIndicator) {
+        saveIndicator.textContent = "Rascunho salvo agora";
+      }
+    } catch (_) {
+      /* ignore quota errors */
+    }
+  }
+
+  function esc(val) {
+    return String(val == null ? "" : val)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes && bytes !== 0) return "";
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1).replace(".", ",") + " KB";
+    return (bytes / 1048576).toFixed(2).replace(".", ",") + " MB";
+  }
+
+  function formatCep(v) {
+    const d = String(v || "").replace(/\D/g, "").slice(0, 8);
+    if (d.length > 5) return d.slice(0, 5) + "-" + d.slice(5);
+    return d;
+  }
+
+  async function lookupCep(cepDigits) {
+    if (cepDigits.length !== 8) return;
+    cepLookupStatus = "Buscando CEP...";
+    const statusEl = document.getElementById("cepStatus");
+    if (statusEl) statusEl.textContent = cepLookupStatus;
+    try {
+      const res = await fetch("https://viacep.com.br/ws/" + cepDigits + "/json/");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (data.erro) {
+        cepLookupStatus = "CEP não localizado — preencha manualmente.";
+      } else {
+        state.obra.cidadeUf = [data.localidade, data.uf].filter(Boolean).join(" / ");
+        const streetParts = [data.logradouro, data.bairro].filter(Boolean).join(" — ");
+        if (streetParts && !state.obra.endereco) {
+          state.obra.endereco = streetParts;
+        }
+        cepLookupStatus = "Cidade preenchida automaticamente.";
+        persist();
+        render();
+        return;
+      }
+    } catch (_) {
+      cepLookupStatus = "Consulta automática indisponível — preencha manualmente.";
+    }
+    const el = document.getElementById("cepStatus");
+    if (el) el.textContent = cepLookupStatus;
+  }
+
+  function renderChoiceCards(options, selectedVal, dataKey, gridClass) {
+    return (
+      '<div class="' + gridClass + '">' +
+      options
+        .map(function (opt) {
+          const isSel = selectedVal === opt.value;
+          return (
+            '<button type="button" class="choice-card' +
+            (isSel ? " selected" : "") +
+            '" data-choice="' +
+            esc(dataKey) +
+            '" data-value="' +
+            esc(opt.value) +
+            '">' +
+            '<span class="choice-body">' +
+            '<span class="choice-title">' +
+            esc(opt.label) +
+            "</span>" +
+            (opt.desc ? '<span class="choice-desc">' + esc(opt.desc) + "</span>" : "") +
+            (opt.badge ? '<span class="badge-soft">' + esc(opt.badge) + "</span>" : "") +
+            "</span>" +
+            '<span class="choice-radio" aria-hidden="true"></span>' +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function renderSegmented(options, selectedVal, dataKey, full) {
+    return (
+      '<div class="segmented' +
+      (full ? " full" : "") +
+      '">' +
+      options
+        .map(function (opt) {
+          return (
+            '<button type="button" class="' +
+            (selectedVal === opt ? "active" : "") +
+            '" data-seg="' +
+            esc(dataKey) +
+            '" data-value="' +
+            esc(opt) +
+            '">' +
+            esc(opt) +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function renderEquipList(catalog, mapObj, scopePrefix, onlyActive) {
+    const visible = onlyActive
+      ? catalog.filter(function (item) {
+          return mapObj[item.id] && mapObj[item.id].enabled;
+        })
+      : catalog;
+
+    if (!visible.length) {
+      return (
+        '<div class="disclosure" style="text-align:center;color:var(--ink-muted)">' +
+        "Nenhum equipamento marcado ainda neste bloco. Desative o filtro para selecionar." +
+        "</div>"
+      );
+    }
+
+    return (
+      '<div class="equip-list">' +
+      visible
+        .map(function (item) {
+          const cur = mapObj[item.id] || { enabled: false, qty: "1", model: item.models[0] || "-", obs: "" };
+          const on = Boolean(cur.enabled);
+          const modelField = item.models.length
+            ? '<select class="select" data-equip-field="model" data-scope="' +
+              scopePrefix +
+              '" data-id="' +
+              item.id +
+              '">' +
+              item.models
+                .map(function (m) {
+                  return '<option value="' + esc(m) + '"' + (cur.model === m ? " selected" : "") + ">" + esc(m) + "</option>";
+                })
+                .join("") +
+              "</select>"
+            : '<input type="text" class="input" placeholder="Modelo ou potência (opcional)" value="' +
+              esc(cur.model === "-" ? "" : cur.model) +
+              '" data-equip-field="model" data-scope="' +
+              scopePrefix +
+              '" data-id="' +
+              item.id +
+              '" />';
+
+          return (
+            '<div class="equip-row' +
+            (on ? " active" : "") +
+            '">' +
+            '<div class="equip-head">' +
+            '<div class="equip-info">' +
+            '<div class="equip-title-line">' +
+            '<span class="equip-name">' +
+            esc(item.name) +
+            "</span>" +
+            (item.voltage !== "-" ? '<span class="equip-voltage">' + esc(item.voltage) + "</span>" : "") +
+            (item.impact ? '<span class="impact-pill">Impacta Entrada de Energia</span>' : "") +
+            "</div>" +
+            (item.note ? '<span class="equip-note">' + esc(item.note) + "</span>" : "") +
+            "</div>" +
+            '<label class="ios-switch" aria-label="' +
+            esc(item.name) +
+            '">' +
+            '<input type="checkbox" ' +
+            (on ? "checked" : "") +
+            ' data-equip-toggle="' +
+            scopePrefix +
+            '" data-id="' +
+            item.id +
+            '" />' +
+            '<span class="ios-slider"></span>' +
+            "</label>" +
+            "</div>" +
+            (on
+              ? '<div class="equip-details">' +
+                '<div class="field"><label>Quantidade</label><input type="number" min="1" class="input" value="' +
+                esc(cur.qty || "1") +
+                '" data-equip-field="qty" data-scope="' +
+                scopePrefix +
+                '" data-id="' +
+                item.id +
+                '" /></div>' +
+                '<div class="field"><label>Modelo / Capacidade</label>' +
+                modelField +
+                "</div>" +
+                '<div class="field"><label>Tensão</label><input type="text" class="input" value="' +
+                esc(item.voltage) +
+                '" readonly /></div>' +
+                '<div class="field field-obs"><label>Observações do cliente</label><input type="text" class="input" placeholder="Ex.: previsão apenas para suíte master, ou marca definida" value="' +
+                esc(cur.obs || "") +
+                '" data-equip-field="obs" data-scope="' +
+                scopePrefix +
+                '" data-id="' +
+                item.id +
+                '" /></div>' +
+                "</div>"
+              : "") +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function renderSystemPoints(items, scopePrefix) {
+    return (
+      '<div>' +
+      items
+        .map(function (it) {
+          return (
+            '<div class="system-row">' +
+            '<div><div class="equip-name">' +
+            esc(it.label) +
+            '</div><div class="equip-note">Infraestrutura prevista</div></div>' +
+            renderSegmented(["Seca", "Cabeada", "Não existe"], it.data.infra, scopePrefix + ".infra." + it.key, false) +
+            (it.data.infra !== "Não existe"
+              ? '<div class="system-extra field"><label>Ambientes previstos</label><input type="text" class="input" placeholder="' +
+                esc(it.placeholder) +
+                '" value="' +
+                esc(it.data.rooms) +
+                '" data-sys-rooms="' +
+                scopePrefix +
+                "." +
+                it.key +
+                '" /></div>'
+              : "") +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>"
+    );
+  }
+
+  function renderStep1() {
+    const o = state.obra;
+    return (
+      '<div class="step-header">' +
+      '<span class="eyebrow">Etapa 01 de 05 · Obra e Localização</span>' +
+      '<h1 class="step-title">Conte sobre o empreendimento.</h1>' +
+      '<p class="step-subtitle">Preencha os dados principais da construção, porte das torres e anexe o arquivo KMZ do terreno.</p>' +
+      "</div>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Identificação</h2>' +
+      '<p class="section-desc">Informações básicas do projeto e do responsável pelo briefing.</p>' +
+      '<div class="field-grid">' +
+      '<div class="field"><label for="fProp">Nome do proprietário / construtora</label><input id="fProp" class="input" type="text" placeholder="Ex.: Construtora Horizonte" value="' +
+      esc(o.proprietario) +
+      '" data-bind="obra.proprietario" /></div>' +
+      '<div class="field"><label for="fEmp">Nome do empreendimento</label><input id="fEmp" class="input" type="text" placeholder="Ex.: Residencial Parque Sul" value="' +
+      esc(o.empreendimento) +
+      '" data-bind="obra.empreendimento" /></div>' +
+      '<div class="field field-full"><span class="field-label">Padrão do empreendimento</span>' +
+      renderChoiceCards(
+        [
+          { value: "Econômico", label: "Econômico" },
+          { value: "Médio", label: "Médio" },
+          { value: "Alto", label: "Alto" },
+          { value: "Luxo", label: "Luxo" }
+        ],
+        o.padrao,
+        "obra.padrao",
+        "choice-grid four-col"
+      ) +
+      "</div>" +
+      '<div class="field field-full"><label for="fResp">Responsável pelo projeto (contato)</label><input id="fResp" class="input" type="text" placeholder="Nome completo e telefone/e-mail" value="' +
+      esc(o.responsavel) +
+      '" data-bind="obra.responsavel" /></div>' +
+      "</div>" +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Localização e Porte da Construção</h2>' +
+      '<p class="section-desc">Dados que ajudam a dimensionar a entrada de energia, concessionária e prazos.</p>' +
+      '<div class="field-grid">' +
+      '<div class="field"><label for="fCep">CEP <span class="cep-status" id="cepStatus">' +
+      esc(cepLookupStatus) +
+      '</span></label><input id="fCep" class="input" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000" value="' +
+      esc(o.cep) +
+      '" data-cep="true" /></div>' +
+      '<div class="field"><label for="fCid">Cidade / Estado</label><input id="fCid" class="input" type="text" placeholder="Ex.: Ribeirão Preto / SP" value="' +
+      esc(o.cidadeUf) +
+      '" data-bind="obra.cidadeUf" /></div>' +
+      '<div class="field field-full"><label for="fEnd">Endereço completo da obra</label><input id="fEnd" class="input" type="text" placeholder="Rua, número, bairro ou loteamento" value="' +
+      esc(o.endereco) +
+      '" data-bind="obra.endereco" /></div>' +
+      '<div class="field"><label for="fTorres">Número de torres</label><input id="fTorres" class="input" type="number" min="1" placeholder="Ex.: 2" value="' +
+      esc(o.numTorres) +
+      '" data-bind="obra.numTorres" /></div>' +
+      '<div class="field"><label for="fPav">Número de pavimentos <span class="field-hint">por torre</span></label><input id="fPav" class="input" type="number" min="1" placeholder="Ex.: 18" value="' +
+      esc(o.numPavimentos) +
+      '" data-bind="obra.numPavimentos" /></div>' +
+      '<div class="field field-full"><span class="field-label">O projeto será faseado?</span>' +
+      renderSegmented(["Não", "Sim"], o.faseado, "obra.faseado", false) +
+      (o.faseado === "Sim"
+        ? '<div class="disclosure"><div class="field"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
+          esc(o.fasesDetalhes) +
+          "</textarea></div></div>"
+        : "") +
+      "</div>" +
+      "</div>" +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Localização Geográfica (Arquivo KMZ)</h2>' +
+      '<p class="section-desc">Anexe o arquivo KMZ ou KML do Google Earth com a implantação ou perímetro do terreno.</p>' +
+      (o.kmz
+        ? '<div class="file-attached">' +
+          '<div class="file-meta">' +
+          '<span class="file-check" aria-hidden="true">✓</span>' +
+          '<div><div class="file-name">' +
+          esc(o.kmz.name) +
+          '</div><div class="file-size">' +
+          esc(formatBytes(o.kmz.size)) +
+          " · Arquivo pronto para envio</div></div>" +
+          "</div>" +
+          '<button type="button" class="btn-link-danger" id="btnRemoveKmz">Remover</button>' +
+          "</div>"
+        : '<div class="dropzone" id="kmzDropzone">' +
+          '<input type="file" id="kmzInput" accept=".kmz,.kml" />' +
+          '<div class="dropzone-icon" aria-hidden="true">⌖</div>' +
+          '<div class="dropzone-title">Arraste o arquivo .KMZ aqui ou clique para selecionar</div>' +
+          '<div class="dropzone-sub">Formatos aceitos: .kmz ou .kml (Google Earth)</div>' +
+          "</div>") +
+      "</section>"
+    );
+  }
+
+  function renderStep2() {
+    const v = state.voltagem;
+    return (
+      '<div class="step-header">' +
+      '<span class="eyebrow">Etapa 02 de 05 · Voltagem e Diretrizes</span>' +
+      '<h1 class="step-title">Defina a tensão do projeto.</h1>' +
+      '<p class="step-subtitle">Informe a rede principal da cidade, sua preferência e confirme a solução mais econômica para a obra.</p>' +
+      "</div>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Voltagem principal da cidade</h2>' +
+      '<p class="section-desc">Qual é a tensão padrão fornecida pela concessionária local?</p>' +
+      renderChoiceCards(
+        [
+          { value: "127 / 220 V", label: "127 / 220 V", desc: "Padrão bifásico/trifásico comum (ex.: SP, RJ, MG)" },
+          { value: "220 / 380 V", label: "220 / 380 V", desc: "Rede com 220 V entre fase e neutro" },
+          { value: "Outra / A confirmar", label: "Outra / A confirmar", desc: "Informar observação ou consultar concessionária" }
+        ],
+        v.cidadeTensao,
+        "voltagem.cidadeTensao",
+        "choice-grid"
+      ) +
+      (v.cidadeTensao === "Outra / A confirmar"
+        ? '<div class="disclosure"><div class="field"><label for="fCidadeOutra">Informe a tensão da cidade ou concessionária</label><input id="fCidadeOutra" class="input" type="text" placeholder="Ex.: CPFL / Enel — confirmar padrão local" value="' +
+          esc(v.cidadeTensaoOutra) +
+          '" data-bind="voltagem.cidadeTensaoOutra" /></div></div>'
+        : "") +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Preferência de voltagem no empreendimento</h2>' +
+      '<p class="section-desc">Escolha o perfil que melhor atende ao padrão construtivo e aos equipamentos previstos.</p>' +
+      renderChoiceCards(
+        [
+          {
+            value: "127 V",
+            label: "Prioridade em 127 V",
+            desc: "Alternativa mais em conta para iluminação e tomadas de uso geral.",
+            badge: "Mais econômico na base"
+          },
+          {
+            value: "220 V",
+            label: "Prioridade em 220 V",
+            desc: "Indicado quando há mais equipamentos de maior potência (ar-condicionado, chuveiro, cooktop, lava e seca).",
+            badge: "Mais equipamentos"
+          },
+          {
+            value: "Misto (220 V + 127 V)",
+            label: "Misto: Tomadas 220 V + Iluminação 127 V",
+            desc: "Combina circuitos mais econômicos na iluminação com melhor eficiência nos pontos de força.",
+            badge: "Recomendado Escala"
+          }
+        ],
+        v.preferenciaCliente,
+        "voltagem.preferenciaCliente",
+        "choice-stack"
+      ) +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Confirmação da Diretriz Técnica</h2>' +
+      '<div class="editorial-callout">' +
+      '<div class="callout-kicker">Recomendação Escala Engenharia</div>' +
+      '<p class="callout-quote">“Peço a confirmação se podemos considerar a adoção de <strong>tomadas em 220 V e iluminação em 127 V</strong>, conforme já aplicado em outros projetos com esse mesmo cenário e por se tratar da alternativa mais econômica.”</p>' +
+      "</div>" +
+      renderChoiceCards(
+        [
+          {
+            value: "Sim",
+            label: "Sim, confirmar adoção",
+            desc: "Adotar tomadas em 220 V e iluminação em 127 V como padrão do projeto."
+          },
+          {
+            value: "Não",
+            label: "Não, definir outra configuração",
+            desc: "Especificar abaixo a combinação desejada para iluminação e tomadas."
+          }
+        ],
+        v.confirmacaoEconomica,
+        "voltagem.confirmacaoEconomica",
+        "choice-grid two-col"
+      ) +
+      (v.confirmacaoEconomica === "Não"
+        ? '<div class="disclosure"><div class="field"><label for="fVoltJust">Qual configuração de voltagem deseja adotar?</label><textarea id="fVoltJust" class="textarea" placeholder="Ex.: Todas as tomadas de uso geral em 127 V e apenas ar-condicionado/chuveiro em 220 V.">' +
+          esc(v.justificativaCliente) +
+          "</textarea></div></div>"
+        : "") +
+      "</section>"
+    );
+  }
+
+  function renderStep3() {
+    const idx = Math.min(state.activeUnitIndex, state.unidades.length - 1);
+    state.activeUnitIndex = idx;
+    const unit = state.unidades[idx];
+    const activeCount = UNIT_EQUIPMENT_CATALOG.filter(function (item) {
+      return unit.equipments[item.id] && unit.equipments[item.id].enabled;
+    }).length;
+
+    return (
+      '<div class="step-header">' +
+      '<span class="eyebrow">Etapa 03 de 05 · Unidades Habitacionais</span>' +
+      '<h1 class="step-title">Configure os apartamentos ou casas.</h1>' +
+      '<p class="step-subtitle">Ative somente os equipamentos que existirão neste tipo de unidade. Itens críticos já sinalizam impacto na entrada de energia.</p>' +
+      "</div>" +
+      '<div class="type-bar">' +
+      '<div class="type-tabs">' +
+      state.unidades
+        .map(function (u, i) {
+          return (
+            '<button type="button" class="type-tab' +
+            (i === idx ? " active" : "") +
+            '" data-unit-tab="' +
+            i +
+            '">' +
+            esc(u.name) +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<div style="display:flex;gap:8px;align-items:center">' +
+      (state.unidades.length > 1
+        ? '<button type="button" class="btn-link-danger" id="btnRemoveUnit">Excluir ' + esc(unit.name) + "</button>"
+        : "") +
+      '<button type="button" class="btn-secondary-sm" id="btnAddUnit">+ Adicionar Tipo</button>' +
+      "</div>" +
+      "</div>" +
+      '<section class="form-section" style="border-top:0;padding-top:0;margin-top:0">' +
+      '<div class="field-grid">' +
+      '<div class="field"><span class="field-label">Modalidade</span>' +
+      renderSegmented(["Apartamento", "Casa"], unit.kind, "unit.kind", true) +
+      "</div>" +
+      '<div class="field"><label for="uName">Identificação da variação</label><input id="uName" class="input" type="text" value="' +
+      esc(unit.name) +
+      '" data-unit-prop="name" /></div>' +
+      '<div class="field"><label for="uQty">Quantidade de unidades</label><input id="uQty" class="input" type="number" min="0" placeholder="Ex.: 64" value="' +
+      esc(unit.qty) +
+      '" data-unit-prop="qty" /></div>' +
+      '<div class="field"><label for="uArea">Área privativa (m²)</label><input id="uArea" class="input" type="number" min="0" step="0.01" placeholder="Ex.: 72,5" value="' +
+      esc(unit.area) +
+      '" data-unit-prop="area" /></div>' +
+      "</div>" +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Equipamentos Previstos (' +
+      esc(unit.name) +
+      ")</h2>" +
+      '<div class="equip-toolbar">' +
+      '<span class="equip-count">' +
+      activeCount +
+      " selecionado(s) de " +
+      UNIT_EQUIPMENT_CATALOG.length +
+      "</span>" +
+      renderSegmented(["Todos", "Apenas marcados"], state.unitFilterOnlyActive ? "Apenas marcados" : "Todos", "ui.unitFilter", false) +
+      "</div>" +
+      renderEquipList(UNIT_EQUIPMENT_CATALOG, unit.equipments, "unit", state.unitFilterOnlyActive) +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Pontos de Sistemas (' +
+      esc(unit.name) +
+      ")</h2>" +
+      '<p class="section-desc">Defina a central de sistemas e os ambientes para TV, telefone, internet e USB.</p>' +
+      '<div class="field" style="margin-bottom:14px"><span class="field-label">Haverá central de sistemas (quadro VDI) no apartamento?</span>' +
+      renderSegmented(["Não", "Sim"], unit.systems.central, "unit.systems.central", false) +
+      "</div>" +
+      renderSystemPoints(
+        [
+          { key: "tv", label: "Pontos de TV", data: unit.systems.tv, placeholder: "Ex.: Sala e suítes" },
+          { key: "telefone", label: "Pontos de Telefone", data: unit.systems.telefone, placeholder: "Ex.: Hall / sala" },
+          { key: "internet", label: "Pontos de Internet", data: unit.systems.internet, placeholder: "Ex.: Sala, home office e dormitórios" },
+          { key: "usb", label: "Tomadas USB", data: unit.systems.usb, placeholder: "Ex.: Cabeceiras dos quartos" }
+        ],
+        "unit"
+      ) +
+      "</section>"
+    );
+  }
+
+  function renderStep4() {
+    const c = state.comum;
+    const activeCommon = COMMON_EQUIPMENT_CATALOG.filter(function (item) {
+      return c.equipments[item.id] && c.equipments[item.id].enabled;
+    }).length;
+
+    return (
+      '<div class="step-header">' +
+      '<span class="eyebrow">Etapa 04 de 05 · Área Comum e Sistemas</span>' +
+      '<h1 class="step-title">Infraestrutura das áreas comuns.</h1>' +
+      '<p class="step-subtitle">Equipamentos de lazer, medição, gerador, tomadas de uso comum, segurança, SPDA e energia limpa.</p>' +
+      "</div>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Equipamentos da Área Comum</h2>' +
+      '<div class="equip-toolbar">' +
+      '<span class="equip-count">' +
+      activeCommon +
+      " selecionado(s) de " +
+      COMMON_EQUIPMENT_CATALOG.length +
+      "</span>" +
+      renderSegmented(["Todos", "Apenas marcados"], state.commonFilterOnlyActive ? "Apenas marcados" : "Todos", "ui.commonFilter", false) +
+      "</div>" +
+      renderEquipList(COMMON_EQUIPMENT_CATALOG, c.equipments, "common", state.commonFilterOnlyActive) +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Medição, Segurança e Energia</h2>' +
+      '<div class="field-grid">' +
+      '<div class="field"><span class="field-label">Medição eletrônica de energia (Bus-Way)?</span>' +
+      renderSegmented(["Não", "Sim"], c.medicaoBusway, "comum.medicaoBusway", true) +
+      "</div>" +
+      '<div class="field"><span class="field-label">Medição eletrônica de gás/água?</span>' +
+      renderSegmented(["Não", "Sim"], c.medicaoGas, "comum.medicaoGas", true) +
+      "</div>" +
+      '<div class="field"><span class="field-label">Haverá projeto específico de CFTV?</span>' +
+      renderSegmented(["Não", "Sim"], c.cftvProjeto, "comum.cftvProjeto", true) +
+      "</div>" +
+      '<div class="field"><span class="field-label">Alarme perimetral (infraestrutura)?</span>' +
+      renderSegmented(["Não", "Sim"], c.alarmePerimetral, "comum.alarmePerimetral", true) +
+      "</div>" +
+      (c.cftvProjeto === "Não"
+        ? '<div class="field field-full disclosure">' +
+          '<div class="field"><span class="field-label">Devemos prever pontos de câmera?</span>' +
+          renderSegmented(["Sim", "Não"], c.cftvPreverPontos, "comum.cftvPreverPontos", false) +
+          "</div>" +
+          (c.cftvPreverPontos === "Sim"
+            ? '<div class="field"><label for="fCftvAmb">Em quais ambientes prever câmeras?</label><input id="fCftvAmb" class="input" type="text" placeholder="Ex.: Portaria, acessos, garagem, elevadores e lazer" value="' +
+              esc(c.cftvAmbientes) +
+              '" data-bind="comum.cftvAmbientes" /></div>'
+            : "") +
+          "</div>"
+        : "") +
+      "</div>" +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Gerador e Elevadores</h2>' +
+      '<div class="field-grid">' +
+      '<div class="field"><span class="field-label">Haverá grupo gerador?</span>' +
+      renderSegmented(["Não", "Sim"], c.gerador, "comum.gerador", true) +
+      "</div>" +
+      '<div class="field"><span class="field-label">Sistema DAFEE nos elevadores?</span>' +
+      renderSegmented(["Não", "Sim"], c.dafee, "comum.dafee", true) +
+      "</div>" +
+      (c.gerador === "Sim"
+        ? '<div class="field field-full disclosure">' +
+          '<div class="field"><label for="fGerLoc">Localização prevista do gerador</label><input id="fGerLoc" class="input" type="text" placeholder="Ex.: Subsolo 1, área técnica externa" value="' +
+          esc(c.geradorLocal) +
+          '" data-bind="comum.geradorLocal" /></div>' +
+          '<div class="field"><label for="fGerCargas">Quais cargas serão atendidas pelo gerador?</label><textarea id="fGerCargas" class="textarea" placeholder="Ex.: Elevadores, bombas, portões, iluminação de emergência e portaria">' +
+          esc(c.geradorCargas) +
+          "</textarea></div>" +
+          "</div>"
+        : "") +
+      "</div>" +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Tomadas, Garagem e Portaria</h2>' +
+      '<div class="field-grid">' +
+      '<div class="field"><span class="field-label">Tomadas do hall dos andares</span>' +
+      renderSegmented(["127 V", "220 V", "As duas"], c.tomadasHall, "comum.tomadasHall", true) +
+      "</div>" +
+      '<div class="field"><span class="field-label">Tomadas da implantação</span>' +
+      renderSegmented(["127 V", "220 V", "As duas"], c.tomadasImplantacao, "comum.tomadasImplantacao", true) +
+      "</div>" +
+      '<div class="field field-full"><span class="field-label">Garagem coberta — acionamento das luminárias</span>' +
+      renderSegmented(["Sensor de presença", "Botoeira no quadro", "Outro"], c.garagemAcionamento, "comum.garagemAcionamento", true) +
+      (c.garagemAcionamento === "Outro"
+        ? '<input class="input" style="margin-top:8px" type="text" placeholder="Descreva a forma de acionamento" value="' +
+          esc(c.garagemOutro) +
+          '" data-bind="comum.garagemOutro" />'
+        : "") +
+      "</div>" +
+      '<div class="field"><span class="field-label">Portaria · Reconhecimento facial</span>' +
+      renderSegmented(["Não", "Sim"], c.portariaFacial, "comum.portariaFacial", true) +
+      "</div>" +
+      '<div class="field"><span class="field-label">Portaria · Biometria</span>' +
+      renderSegmented(["Não", "Sim"], c.portariaBiometria, "comum.portariaBiometria", true) +
+      "</div>" +
+      "</div>" +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Pontos de Sistemas (Área Comum)</h2>' +
+      renderSystemPoints(
+        [
+          { key: "tv", label: "Pontos de TV", data: c.sistemas.tv, placeholder: "Ex.: Salão de festas, academia" },
+          { key: "internet", label: "Pontos de Internet", data: c.sistemas.internet, placeholder: "Ex.: Portaria, coworking, lazer" },
+          { key: "interfone", label: "Pontos de Interfone", data: c.sistemas.interfone, placeholder: "Ex.: Guarita, acessos, lazer" },
+          { key: "usb", label: "Tomada USB", data: c.sistemas.usb, placeholder: "Ex.: Coworking, lounge" }
+        ],
+        "common"
+      ) +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">SPDA e Energia Limpa</h2>' +
+      '<div class="field-grid">' +
+      '<div class="field"><span class="field-label">Aterramento do SPDA</span>' +
+      renderSegmented(["Ferragens da fundação", "Malha"], c.spdaAterramento, "comum.spdaAterramento", true) +
+      "</div>" +
+      '<div class="field"><span class="field-label">Descidas do SPDA</span>' +
+      renderSegmented(["Ferro embutido na estrutura", "Fita de alumínio aparente"], c.spdaDescidas, "comum.spdaDescidas", true) +
+      "</div>" +
+      '<div class="field field-full"><span class="field-label">Previsão de sistema fotovoltaico</span>' +
+      renderSegmented(["Não", "Sim"], c.fotovoltaico, "comum.fotovoltaico", false) +
+      "</div>" +
+      "</div>" +
+      "</section>"
+    );
+  }
+
+  function summarizeEquipments(catalog, mapObj) {
+    return catalog
+      .filter(function (item) {
+        return mapObj[item.id] && mapObj[item.id].enabled;
+      })
+      .map(function (item) {
+        const cur = mapObj[item.id];
+        const parts = [item.name];
+        if (cur.qty) parts.push(cur.qty + "x");
+        if (cur.model && cur.model !== "-") parts.push(cur.model);
+        return { text: parts.join(" · "), impact: item.impact };
+      });
+  }
+
+  function renderStep5() {
+    const o = state.obra;
+    const v = state.voltagem;
+    const c = state.comum;
+    const commonList = summarizeEquipments(COMMON_EQUIPMENT_CATALOG, c.equipments);
+
+    return (
+      '<div class="step-header">' +
+      '<span class="eyebrow">Etapa 05 de 05 · Revisão Final</span>' +
+      '<h1 class="step-title">Revise antes de enviar.</h1>' +
+      '<p class="step-subtitle">Confira todas as definições do empreendimento. Você pode voltar a qualquer etapa ou exportar o resumo em PDF.</p>' +
+      "</div>" +
+      '<div class="summary-block">' +
+      '<div class="summary-head"><h2 class="summary-title">01 · Obra e Localização</h2><button type="button" class="btn-edit-link" data-jump="0">Editar</button></div>' +
+      '<div class="summary-grid">' +
+      '<div class="summary-item"><span class="summary-k">Proprietário / Construtora</span><span class="summary-v">' + esc(o.proprietario || "Não informado") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Empreendimento</span><span class="summary-v">' + esc(o.empreendimento || "Não informado") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Padrão</span><span class="summary-v">' + esc(o.padrao) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Responsável</span><span class="summary-v">' + esc(o.responsavel || "Não informado") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Cidade / CEP</span><span class="summary-v">' + esc([o.cidadeUf, o.cep].filter(Boolean).join(" · ") || "Não informado") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Torres e Pavimentos</span><span class="summary-v">' + esc((o.numTorres || "—") + " torre(s) · " + (o.numPavimentos || "—") + " pavimentos") + "</span></div>" +
+      '<div class="summary-item full"><span class="summary-k">Endereço</span><span class="summary-v">' + esc(o.endereco || "Não informado") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Projeto faseado</span><span class="summary-v">' + esc(o.faseado + (o.faseado === "Sim" && o.fasesDetalhes ? " — " + o.fasesDetalhes : "")) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Arquivo KMZ / KML</span><span class="summary-v">' + esc(o.kmz ? o.kmz.name + " (" + formatBytes(o.kmz.size) + ")" : "Não anexado") + "</span></div>" +
+      "</div>" +
+      "</div>" +
+      '<div class="summary-block">' +
+      '<div class="summary-head"><h2 class="summary-title">02 · Voltagem e Diretrizes</h2><button type="button" class="btn-edit-link" data-jump="1">Editar</button></div>' +
+      '<div class="summary-grid">' +
+      '<div class="summary-item"><span class="summary-k">Voltagem principal da cidade</span><span class="summary-v">' + esc(v.cidadeTensao === "Outra / A confirmar" && v.cidadeTensaoOutra ? v.cidadeTensaoOutra : v.cidadeTensao) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Preferência informada</span><span class="summary-v">' + esc(v.preferenciaCliente) + "</span></div>" +
+      '<div class="summary-item full"><span class="summary-k">Confirmação da diretriz (Tomadas 220 V + Iluminação 127 V)</span><span class="summary-v">' +
+      esc(v.confirmacaoEconomica === "Sim" ? "Confirmado pelo cliente (alternativa mais econômica)" : "Não confirmado — " + (v.justificativaCliente || "sem observação detalhada")) +
+      "</span></div>" +
+      "</div>" +
+      "</div>" +
+      '<div class="summary-block">' +
+      '<div class="summary-head"><h2 class="summary-title">03 · Unidades Habitacionais</h2><button type="button" class="btn-edit-link" data-jump="2">Editar</button></div>' +
+      state.unidades
+        .map(function (u) {
+          const list = summarizeEquipments(UNIT_EQUIPMENT_CATALOG, u.equipments);
+          return (
+            '<div style="margin-bottom:16px">' +
+            '<div class="summary-v" style="font-weight:600;margin-bottom:6px">' +
+            esc(u.name) +
+            " · " +
+            esc(u.kind) +
+            " · " +
+            esc(u.qty || "0") +
+            " unid. · " +
+            esc(u.area || "—") +
+            " m²</div>" +
+            (list.length
+              ? '<div class="summary-chips">' +
+                list
+                  .map(function (x) {
+                    return '<span class="summary-chip' + (x.impact ? " impact" : "") + '">' + esc(x.text) + "</span>";
+                  })
+                  .join("") +
+                "</div>"
+              : '<span class="summary-k">Nenhum equipamento selecionado.</span>') +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<div class="summary-block">' +
+      '<div class="summary-head"><h2 class="summary-title">04 · Área Comum e Sistemas</h2><button type="button" class="btn-edit-link" data-jump="3">Editar</button></div>' +
+      '<div class="summary-grid">' +
+      '<div class="summary-item"><span class="summary-k">Medição Bus-Way / Gás</span><span class="summary-v">' + esc("Bus-Way: " + c.medicaoBusway + " · Gás/Água: " + c.medicaoGas) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Gerador / DAFEE</span><span class="summary-v">' + esc("Gerador: " + c.gerador + " · DAFEE: " + c.dafee) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Tomadas Hall / Implantação</span><span class="summary-v">' + esc("Hall: " + c.tomadasHall + " · Implantação: " + c.tomadasImplantacao) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">SPDA / Fotovoltaico</span><span class="summary-v">' + esc(c.spdaAterramento + " · FV: " + c.fotovoltaico) + "</span></div>" +
+      "</div>" +
+      (commonList.length
+        ? '<div class="summary-chips" style="margin-top:12px">' +
+          commonList
+            .map(function (x) {
+              return '<span class="summary-chip' + (x.impact ? " impact" : "") + '">' + esc(x.text) + "</span>";
+            })
+            .join("") +
+          "</div>"
+        : "") +
+      "</div>" +
+      '<section class="form-section">' +
+      '<div class="field"><label for="fObsFinal">Observações adicionais para a equipe da Escala Engenharia</label><textarea id="fObsFinal" class="textarea" placeholder="Algum detalhe construtivo, prazo de entrega ou preferência não listada acima?">' +
+      esc(state.observacoesFinais) +
+      "</textarea></div>" +
+      '<div class="export-actions">' +
+      '<button type="button" class="btn-primary" id="btnPrintPdf">Imprimir / Salvar PDF</button>' +
+      '<button type="button" class="btn-secondary" id="btnDownloadJson">Baixar JSON do Briefing</button>' +
+      "</div>" +
+      "</section>"
+    );
+  }
+
+  function renderHeader() {
+    const pct = ((state.step + 1) / STEPS.length) * 100;
+    progressFill.style.width = pct + "%";
+
+    stepPills.innerHTML = STEPS.map(function (st, i) {
+      const cls = i === state.step ? "step-pill active" : i < state.step ? "step-pill done" : "step-pill";
+      return '<button type="button" class="' + cls + '" data-step-pill="' + i + '">' + esc(st.short) + "</button>";
+    }).join("");
+
+    btnPrev.disabled = state.step === 0;
+    btnNext.style.display = state.step === STEPS.length - 1 ? "none" : "inline-flex";
+  }
+
+  function setNested(path, value) {
+    const parts = path.split(".");
+    let ref = state;
+    for (let i = 0; i < parts.length - 1; i++) {
+      ref = ref[parts[i]];
+    }
+    ref[parts[parts.length - 1]] = value;
+  }
+
+  function bindEvents() {
+    mount.querySelectorAll("[data-bind]").forEach(function (el) {
+      el.addEventListener("input", function () {
+        setNested(el.dataset.bind, el.value);
+        persist();
+      });
+    });
+
+    const fFases = document.getElementById("fFases");
+    if (fFases) {
+      fFases.addEventListener("input", function () {
+        state.obra.fasesDetalhes = fFases.value;
+        persist();
+      });
+    }
+
+    const fVoltJust = document.getElementById("fVoltJust");
+    if (fVoltJust) {
+      fVoltJust.addEventListener("input", function () {
+        state.voltagem.justificativaCliente = fVoltJust.value;
+        persist();
+      });
+    }
+
+    const fGerCargas = document.getElementById("fGerCargas");
+    if (fGerCargas) {
+      fGerCargas.addEventListener("input", function () {
+        state.comum.geradorCargas = fGerCargas.value;
+        persist();
+      });
+    }
+
+    const fObsFinal = document.getElementById("fObsFinal");
+    if (fObsFinal) {
+      fObsFinal.addEventListener("input", function () {
+        state.observacoesFinais = fObsFinal.value;
+        persist();
+      });
+    }
+
+    const cepEl = mount.querySelector("[data-cep]");
+    if (cepEl) {
+      cepEl.addEventListener("input", function () {
+        const formatted = formatCep(cepEl.value);
+        cepEl.value = formatted;
+        state.obra.cep = formatted;
+        persist();
+        const digits = formatted.replace(/\D/g, "");
+        if (digits.length === 8) lookupCep(digits);
+      });
+    }
+
+    mount.querySelectorAll("[data-choice]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        setNested(btn.dataset.choice, btn.dataset.value);
+        persist();
+        render();
+      });
+    });
+
+    mount.querySelectorAll("[data-seg]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        const key = btn.dataset.seg;
+        const val = btn.dataset.value;
+        if (key === "ui.unitFilter") {
+          state.unitFilterOnlyActive = val === "Apenas marcados";
+        } else if (key === "ui.commonFilter") {
+          state.commonFilterOnlyActive = val === "Apenas marcados";
+        } else if (key === "unit.kind") {
+          state.unidades[state.activeUnitIndex].kind = val;
+        } else if (key === "unit.systems.central") {
+          state.unidades[state.activeUnitIndex].systems.central = val;
+        } else if (key.startsWith("unit.infra.")) {
+          const sysKey = key.split(".")[2];
+          state.unidades[state.activeUnitIndex].systems[sysKey].infra = val;
+        } else if (key.startsWith("common.infra.")) {
+          const sysKey = key.split(".")[2];
+          state.comum.sistemas[sysKey].infra = val;
+        } else {
+          setNested(key, val);
+        }
+        persist();
+        render();
+      });
+    });
+
+    const kmzInput = document.getElementById("kmzInput");
+    const dropzone = document.getElementById("kmzDropzone");
+    if (kmzInput && dropzone) {
+      function handleFile(file) {
+        if (!file) return;
+        state.obra.kmz = { name: file.name, size: file.size, type: file.type || "application/vnd.google-earth.kmz" };
+        persist();
+        render();
+      }
+      kmzInput.addEventListener("change", function () {
+        if (kmzInput.files && kmzInput.files[0]) handleFile(kmzInput.files[0]);
+      });
+      dropzone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", function () {
+        dropzone.classList.remove("dragover");
+      });
+      dropzone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    const btnRemoveKmz = document.getElementById("btnRemoveKmz");
+    if (btnRemoveKmz) {
+      btnRemoveKmz.addEventListener("click", function () {
+        state.obra.kmz = null;
+        persist();
+        render();
+      });
+    }
+
+    mount.querySelectorAll("[data-unit-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.activeUnitIndex = Number(btn.dataset.unitTab);
+        persist();
+        render();
+      });
+    });
+
+    const btnAddUnit = document.getElementById("btnAddUnit");
+    if (btnAddUnit) {
+      btnAddUnit.addEventListener("click", function () {
+        state.unidades.push(createUnitType(state.unidades.length + 1));
+        state.activeUnitIndex = state.unidades.length - 1;
+        persist();
+        render();
+      });
+    }
+
+    const btnRemoveUnit = document.getElementById("btnRemoveUnit");
+    if (btnRemoveUnit) {
+      btnRemoveUnit.addEventListener("click", function () {
+        if (state.unidades.length <= 1) return;
+        state.unidades.splice(state.activeUnitIndex, 1);
+        state.activeUnitIndex = Math.max(0, state.activeUnitIndex - 1);
+        persist();
+        render();
+      });
+    }
+
+    mount.querySelectorAll("[data-unit-prop]").forEach(function (el) {
+      el.addEventListener("input", function () {
+        const prop = el.dataset.unitProp;
+        state.unidades[state.activeUnitIndex][prop] = el.value;
+        persist();
+        if (prop === "name") {
+          const activeTab = mount.querySelector(".type-tab.active");
+          if (activeTab) activeTab.textContent = el.value || "Tipo";
+        }
+      });
+    });
+
+    mount.querySelectorAll("[data-equip-toggle]").forEach(function (chk) {
+      chk.addEventListener("change", function () {
+        const scope = chk.dataset.equipToggle;
+        const id = chk.dataset.id;
+        const catalog = scope === "unit" ? UNIT_EQUIPMENT_CATALOG : COMMON_EQUIPMENT_CATALOG;
+        const targetMap = scope === "unit" ? state.unidades[state.activeUnitIndex].equipments : state.comum.equipments;
+        const spec = catalog.find(function (x) {
+          return x.id === id;
+        });
+        if (!targetMap[id]) {
+          targetMap[id] = { enabled: chk.checked, qty: "1", model: (spec && spec.models[0]) || "-", obs: "" };
+        } else {
+          targetMap[id].enabled = chk.checked;
+        }
+        persist();
+        render();
+      });
+    });
+
+    mount.querySelectorAll("[data-equip-field]").forEach(function (el) {
+      const evt = el.tagName === "SELECT" ? "change" : "input";
+      el.addEventListener(evt, function () {
+        const scope = el.dataset.scope;
+        const id = el.dataset.id;
+        const field = el.dataset.equipField;
+        const targetMap = scope === "unit" ? state.unidades[state.activeUnitIndex].equipments : state.comum.equipments;
+        if (!targetMap[id]) targetMap[id] = { enabled: true, qty: "1", model: "-", obs: "" };
+        targetMap[id][field] = el.value;
+        persist();
+      });
+    });
+
+    mount.querySelectorAll("[data-sys-rooms]").forEach(function (el) {
+      el.addEventListener("input", function () {
+        const parts = el.dataset.sysRooms.split(".");
+        if (parts[0] === "unit") {
+          state.unidades[state.activeUnitIndex].systems[parts[1]].rooms = el.value;
+        } else {
+          state.comum.sistemas[parts[1]].rooms = el.value;
+        }
+        persist();
+      });
+    });
+
+    mount.querySelectorAll("[data-jump]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.step = Number(btn.dataset.jump);
+        persist();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    const btnPrintPdf = document.getElementById("btnPrintPdf");
+    if (btnPrintPdf) {
+      btnPrintPdf.addEventListener("click", function () {
+        window.print();
+      });
+    }
+
+    const btnDownloadJson = document.getElementById("btnDownloadJson");
+    if (btnDownloadJson) {
+      btnDownloadJson.addEventListener("click", function () {
+        const payload = {
+          geradoEm: new Date().toISOString(),
+          versaoModelo: "FichaBriefing-EL-V06-Web",
+          obra: state.obra,
+          voltagem: state.voltagem,
+          unidades: state.unidades,
+          areaComum: state.comum,
+          observacoesFinais: state.observacoesFinais
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const slug = (state.obra.empreendimento || "briefing-escala").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+        a.href = url;
+        a.download = slug + "-briefing-eletrico.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
+  }
+
+  function render() {
+    renderHeader();
+    if (state.step === 0) mount.innerHTML = renderStep1();
+    else if (state.step === 1) mount.innerHTML = renderStep2();
+    else if (state.step === 2) mount.innerHTML = renderStep3();
+    else if (state.step === 3) mount.innerHTML = renderStep4();
+    else mount.innerHTML = renderStep5();
+    bindEvents();
+  }
+
+  stepPills.addEventListener("click", function (e) {
+    const btn = e.target.closest("[data-step-pill]");
+    if (!btn) return;
+    state.step = Number(btn.dataset.stepPill);
+    persist(true);
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  btnPrev.addEventListener("click", function () {
+    if (state.step > 0) {
+      state.step--;
+      persist(true);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+
+  btnNext.addEventListener("click", function () {
+    if (state.step < STEPS.length - 1) {
+      state.step++;
+      persist(true);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+
+  btnReset.addEventListener("click", function () {
+    if (window.confirm("Limpar todo o rascunho preenchido até agora?")) {
+      state = createDefaultState();
+      cepLookupStatus = "";
+      localStorage.removeItem(STORAGE_KEY);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+
+  render();
+})();

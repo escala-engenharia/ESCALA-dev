@@ -1,0 +1,123 @@
+---
+version: "1.0"
+name: "Escala Engenharia · Apple-Minimal Briefing Configurator"
+description: "Design system para o Portal de Briefing Elétrico da Escala Engenharia — minimalismo editorial estilo Apple Store Configurator com a paleta institucional oficial da Escala."
+
+colors:
+  canvas: "#FFFFFF"
+  surfaceSoft: "#F5F5F7"
+  surfaceSelected: "#F0F7F5"
+  ink: "#1D1D1F"
+  inkMuted: "#6E6E73"
+  inkSubtle: "#86868B"
+  hairline: "#D2D2D7"
+  divider: "rgba(0, 0, 0, 0.08)"
+  brandNavy: "#0F235E"
+  brandNavyAlt: "#212F5B"
+  brandTeal: "#176766"
+  brandTealAlt: "#266B62"
+  brandGreen: "#328E59"
+  brandGreenBright: "#48AE46"
+  brandGradient: "linear-gradient(90deg, #0F235E 0%, #176766 50%, #39904B 82%, #49A730 100%)"
+  impactBg: "#FFF7ED"
+  impactInk: "#9A3412"
+  impactBorder: "#FED7AA"
+
+typography:
+  display:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif'
+    fontSize: "2.5rem"
+    fontWeight: 700
+    letterSpacing: "-0.028em"
+    lineHeight: 1.12
+  sectionTitle:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif'
+    fontSize: "1.5rem"
+    fontWeight: 600
+    letterSpacing: "-0.02em"
+    lineHeight: 1.25
+  body:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif'
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  caption:
+    fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif'
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    lineHeight: 1.4
+
+spacing:
+  xs: "6px"
+  sm: "12px"
+  md: "20px"
+  lg: "32px"
+  xl: "48px"
+  section: "64px"
+
+rounded:
+  sm: "8px"
+  md: "12px"
+  lg: "14px"
+  pill: "980px"
+---
+
+## 1. Visual Theme & Atmosphere
+- **Mood & Density:** Calmo, preciso, silencioso e editorial — inspirado diretamente nos configuradores de produto da Apple (*Apple Store Configurator*), mas vestido com a assinatura cromática institucional da **Escala Engenharia**.
+- **Design Philosophy:** O cliente não está preenchendo um ERP nem um painel administrativo; ele está configurando as especificações elétricas de um empreendimento em etapas curtas, com muito respiro, foco único por tela e linguagem clara.
+- **Anti-Dashboard Rule:** Zero barra lateral fixa, zero widgets de KPI, zero caixas aninhadas sem necessidade.
+
+## 2. Color Palette & Roles
+- **Canvas (`{colors.canvas}`):** `#FFFFFF` — Fundo principal da leitura e dos cartões selecionáveis.
+- **Soft Surface (`{colors.surfaceSoft}`):** `#F5F5F7` — Cinza Apple para blocos de apoio, notas técnicas, resumos e barras segmentadas.
+- **Selected Tint (`{colors.surfaceSelected}`):** `#F0F7F5` — Fundo muito suave aplicado apenas ao cartão ou opção marcada pelo usuário.
+- **Primary Ink (`{colors.ink}`):** `#1D1D1F` — Títulos, perguntas principais e texto de alta legibilidade (nunca `#000000` puro).
+- **Secondary Ink (`{colors.inkMuted}`):** `#6E6E73` — Subtítulos, explicações técnicas de apoio e rótulos secundários.
+- **Hairline (`{colors.hairline}`):** `#D2D2D7` — Borda padrão de inputs e cartões não selecionados (`1px`).
+- **Escala Brand Navy (`{colors.brandNavy}`):** `#0F235E` — Botão principal (`Continuar`, `Imprimir / Salvar PDF`), título da marca e ênfase primária.
+- **Escala Brand Teal (`{colors.brandTeal}`):** `#176766` — Borda ativa dos cartões selecionados (`2px`), anel de foco nos campos, links de ação e barra vertical da nota técnica.
+- **Escala Brand Green (`{colors.brandGreen}` / `{colors.brandGreenBright}`):** `#328E59` / `#48AE46` — Switches iOS ativos, confirmações de envio/upload `.kmz` e conclusão do briefing.
+- **Brand Gradient (`{colors.brandGradient}`):** `linear-gradient(90deg, #0F235E 0%, #176766 50%, #39904B 82%, #49A730 100%)` — Uso restrito à barra finíssima de progresso (`3px`) no topo da página e à faixa lateral da Recomendação Técnica da Escala.
+- **Load Impact Micro-Pill:** Fundo `{colors.impactBg}` (`#FFF7ED`), borda `{colors.impactBorder}` (`#FED7AA`), texto `{colors.impactInk}` (`#9A3412`) — sinaliza discretamente equipamentos que impactam a Entrada de Energia sem poluir a tela.
+
+## 3. Typography Rules
+- **System Apple + Inter:** Usa `-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif`.
+- **Headlines:** Títulos de etapa grandes (`34px–42px`), `font-weight: 700`, `letter-spacing: -0.028em`, em `{colors.ink}` com eyebrow acima em `{colors.brandTeal}` (`12px`, uppercase, `letter-spacing: 0.08em`).
+- **Technical Numerals:** Todo valor técnico (`127 V`, `220 V`, `5.500 W`, `18.000 BTU/h`, `m²`, CEP, quantidades) deve usar `font-variant-numeric: tabular-nums` para alinhamento limpo.
+
+## 4. Component Stylings
+- **Sticky Frosted-Glass Header:** Fixo no topo com `background: rgba(255, 255, 255, 0.84)`, `backdrop-filter: saturate(180%) blur(20px)`, borda inferior `1px solid rgba(0, 0, 0, 0.08)`, logo oficial da Escala (`assets/escala-logo.png`, `28px` de altura) à esquerda e indicador discreto `Etapa X de 5` à direita. Acima de tudo, a linha de progresso de `3px` com `{colors.brandGradient}`.
+- **Configurator Choice Cards (ex.: Voltagem, Padrão, Confirmação):**
+  - Fundo `#FFFFFF`, borda `1px solid #D2D2D7`, `border-radius: 14px`, padding `18px 20px`, transição suave (`0.18s ease`).
+  - Estado selecionado: fundo `{colors.surfaceSelected}` (`#F0F7F5`), borda `2px solid #176766` (compensando `1px` no padding para zero pulo de layout) e indicador circular preenchido em `#176766`.
+- **Pill Buttons:**
+  - Primário: fundo `{colors.brandNavy}` (`#0F235E`), texto `#FFFFFF`, `border-radius: 980px`, altura mínima `46px`, hover `#176766`.
+  - Secundário: fundo `{colors.surfaceSoft}` (`#F5F5F7`), texto `{colors.ink}`, `border-radius: 980px`.
+  - Texto discreto (`← Voltar`): fundo transparente, texto `{colors.inkMuted}`, hover `{colors.brandNavy}`.
+- **Apple Inputs & Segmented Controls:**
+  - Inputs com altura `48px`, `border-radius: 12px`, borda `1px solid #D2D2D7`, foco com borda `#176766` e anel suave `0 0 0 4px rgba(23, 103, 102, 0.14)`.
+  - Segmented Controls (`Não / Sim`, `Casa / Apartamento`, `127 V / 220 V / As duas`) em trilha `#F5F5F7` (`border-radius: 10px`, `padding: 3px`) com pílula ativa `#FFFFFF` e sombra sutil `0 1px 3px rgba(0,0,0,0.08)`.
+- **iOS Toggle Switches (Equipamentos):** Trilha `46px × 28px`, inativa `#D2D2D7`, ativa `{colors.brandGreen}` (`#328E59`), pino branco `24px`. Ao ativar, revela suavemente Quantidade, Modelo/Potência, Tensão e Observação abaixo da linha.
+- **KMZ Dropzone:** Área tracejada minimalista (`1px dashed #B8C2CC`, fundo `#FAFAFC`, `border-radius: 16px`); ao receber arquivo `.kmz` / `.kml`, exibe nome, tamanho e botão de remover com ícone verde `#328E59`.
+- **Editorial Callout (Recomendação de Voltagem):** Bloco `{colors.surfaceSoft}` (`#F5F5F7`), `border-radius: 14px`, borda esquerda `4px` com `{colors.brandGradient}`, sem fundo amarelo gritante.
+
+## 5. Layout Principles
+- **Single Centered Column:** Largura máxima de `720px` (até `760px` nas listas de equipamentos), centralizada com `padding: 40px 24px 96px`.
+- **Progressive Disclosure:** Campos avançados (detalhes do faseamento, observação de recusa de voltagem, quantidade/modelo de cada equipamento, localização do gerador, ambientes de CFTV/sistemas) só aparecem quando o cliente ativa o item correspondente.
+- **Breathing Room:** `40px–56px` entre blocos temáticos e divisórias sutis (`1px solid rgba(0, 0, 0, 0.08)`).
+
+## 6. Depth & Elevation
+- **Flat & Tactile:** A hierarquia vem de contraste entre `#FFFFFF` e `#F5F5F7`, espessura de borda (`1px` → `2px` no item selecionado) e espaçamento generoso.
+- **Shadows:** Evitar sombras pesadas em cards estáticos; usar apenas `0 1px 3px rgba(0,0,0,0.08)` na pílula do segmented control e no pino do switch iOS.
+
+## 7. Do's and Don'ts
+- **DO:** Manter exatamente um objetivo claro por etapa e usar as cores da Escala (`#0F235E`, `#176766`, `#328E59`, `#48AE46`) de forma cirúrgica sobre fundo branco/cinza Apple.
+- **DON'T:** Nunca adicionar barra lateral de dashboard, contadores de métricas no topo, alertas vermelhos/amarelos berrantes ou tabelas estilo Excel com dezenas de colunas visíveis ao mesmo tempo.
+
+## 8. Responsive Behavior
+- **Breakpoints:** Mobile (`< 640px`), Desktop (`>= 640px`).
+- **Mobile Adaptation:** Grades de 2–3 colunas viram 1 coluna (`grid-template-columns: 1fr`), títulos descem suavemente de `40px` para `30px`, e os botões do rodapé ficam confortáveis ao toque (`min-height: 48px`).
+
+## 9. Agent Prompt Guide
+- Referencie sempre as CSS custom properties em `:root` mapeadas diretamente do YAML (`--canvas`, `--surface-soft`, `--surface-selected`, `--ink`, `--brand-navy`, `--brand-teal`, `--brand-green`, `--brand-gradient`).
+- Ao expandir novos campos da `FichaBriefing-EL`, mantenha a regra de revelação progressiva (toggle iOS → detalhes) e preserve a coluna única centralizada.
