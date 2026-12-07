@@ -562,7 +562,7 @@
     if (f.type === "seg") {
       return (
         '<div class="' + cls + '"><span class="field-label">' + esc(f.label) + hint + "</span>" +
-        '<div id="' + id + '" class="seg-wrap">' + renderSegmented(f.options, val, "obra." + f.key, f.options.length > 2) + "</div></div>"
+        '<div id="' + id + '" class="seg-wrap">' + renderSegmented(f.options, val, "obra." + f.key, true) + "</div></div>"
       );
     }
     if (f.type === "dd") {
@@ -1098,7 +1098,7 @@
       ")</h2>" +
       '<p class="section-desc">Defina a central de sistemas e os ambientes para TV, telefone, internet e USB.</p>' +
       '<div class="field" style="margin-bottom:14px"><span class="field-label">Haverá central de sistemas (quadro VDI) ' + esc(isLoja ? "na loja / sala" : texts.vdi) + '?</span>' +
-      renderSegmented(["Não", "Sim"], unit.systems.central, "unit.systems.central", false) +
+      renderSegmented(["Não", "Sim"], unit.systems.central, "unit.systems.central", true) +
       "</div>" +
       renderSystemPoints(
         [
@@ -1267,7 +1267,7 @@
       (c.cftvProjeto === "Não"
         ? '<div class="field field-full disclosure">' +
           '<div class="field"><span class="field-label">Devemos prever pontos de câmera?</span>' +
-          renderSegmented(["Sim", "Não"], c.cftvPreverPontos, "comum.cftvPreverPontos", false) +
+          renderSegmented(["Sim", "Não"], c.cftvPreverPontos, "comum.cftvPreverPontos", true) +
           "</div>" +
           (c.cftvPreverPontos === "Sim"
             ? '<div class="field"><label for="fCftvAmb">Em quais ambientes prever câmeras?</label><input id="fCftvAmb" class="input" type="text" placeholder="Ex.: Portaria, acessos, garagem, elevadores e lazer" value="' +
@@ -1362,7 +1362,7 @@
       renderSegmented(["Ferro embutido na estrutura", "Fita de alumínio aparente"], c.spdaDescidas, "comum.spdaDescidas", true) +
       "</div>" +
       '<div class="field field-full"><span class="field-label">Previsão de sistema fotovoltaico</span>' +
-      renderSegmented(["Não", "Sim"], c.fotovoltaico, "comum.fotovoltaico", false) +
+      renderSegmented(["Não", "Sim"], c.fotovoltaico, "comum.fotovoltaico", true) +
       "</div>" +
       "</div>" +
       "</section>"
