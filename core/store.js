@@ -110,7 +110,7 @@
   }
 
   function simNao(key, label, children) {
-    return { key: key, label: label, type: "seg", options: ["Não", "Sim"], children: children || [], full: true };
+    return { key: key, label: label, type: "seg", options: ["Não", "Sim"], children: children || [] };
   }
 
   function porteFields(obra) {

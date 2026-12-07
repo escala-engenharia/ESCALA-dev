@@ -788,7 +788,7 @@
       esc(o.endereco) +
       '" data-bind="obra.endereco" /></div>' +
       renderPorteFields(o) +
-      '<div class="field field-full"><span class="field-label">O projeto será faseado?</span>' +
+      '<div class="field"><span class="field-label">O projeto será faseado?</span>' +
       renderSegmented(["Não", "Sim"], o.faseado, "obra.faseado", false) +
       (o.faseado === "Sim"
         ? '<div class="disclosure"><div class="field"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
