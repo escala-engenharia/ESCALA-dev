@@ -1024,7 +1024,7 @@
           {
             value: "220 V",
             label: "Prioridade em 220 V",
-            desc: "Indicado quando há mais equipamentos de maior potência (ar-condicionado, chuveiro, cooktop, lava e seca).",
+            desc: "Tomadas e iluminação em 220 V. Indicado quando há mais equipamentos de maior potência (ar-condicionado, chuveiro, cooktop, lava e seca).",
             badge: "Mais equipamentos"
           },
           {
