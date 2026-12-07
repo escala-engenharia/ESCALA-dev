@@ -2280,3 +2280,119 @@ a.module-card:hover .module-go {
   border-color: #D92D20;
   box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.12);
 }
+
+/* Lista suspensa no estilo da página */
+.dd {
+  position: relative;
+}
+
+.dd-trigger {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  text-align: left;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.dd-trigger:hover {
+  border-color: #B8B8BF;
+}
+
+.dd-trigger:focus-visible,
+.dd.is-open .dd-trigger {
+  outline: none;
+  border-color: var(--brand-teal);
+  box-shadow: 0 0 0 3px rgba(23, 103, 102, 0.14);
+}
+
+.dd-value.is-placeholder {
+  color: var(--ink-subtle);
+}
+
+.dd-chevron {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-right: 1.5px solid var(--ink-muted);
+  border-bottom: 1.5px solid var(--ink-muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.18s ease;
+}
+
+.dd.is-open .dd-chevron {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.dd-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(15, 35, 94, 0.12);
+  animation: dd-in 0.14s ease-out;
+}
+
+.dd-menu[hidden] {
+  display: none;
+}
+
+@keyframes dd-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dd-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  font-size: 15px;
+  color: var(--ink);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.dd-option:hover,
+.dd-option:focus {
+  outline: none;
+  background: var(--surface-soft);
+}
+
+.dd-option.is-selected {
+  color: var(--brand-teal);
+  font-weight: 600;
+  background: var(--surface-selected);
+}
+
+.dd-option.is-selected .dd-check {
+  width: 6px;
+  height: 11px;
+  flex: none;
+  border-right: 2px solid var(--brand-teal);
+  border-bottom: 2px solid var(--brand-teal);
+  transform: translateY(-1px) rotate(45deg);
+}
+
+.dd.is-invalid .dd-trigger {
+  border-color: #D92D20;
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.12);
+}

@@ -214,6 +214,25 @@
 
   let state = loadState();
 
+  function closeAllDropdowns(except) {
+    document.querySelectorAll(".dd.is-open").forEach(function (dd) {
+      if (dd === except) return;
+      dd.classList.remove("is-open");
+      const m = dd.querySelector(".dd-menu");
+      const t = dd.querySelector(".dd-trigger");
+      if (m) m.hidden = true;
+      if (t) t.setAttribute("aria-expanded", "false");
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".dd")) closeAllDropdowns(null);
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeAllDropdowns(null);
+  });
+
   // Etapa 1: tudo obrigatório, exceto o CEP.
   let showStep1Errors = false;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -385,6 +404,31 @@
     }
     const el = document.getElementById("cepStatus");
     if (el) el.textContent = cepLookupStatus;
+  }
+
+  function renderDropdown(id, options, selectedVal, dataKey, placeholder, labelId) {
+    const has = options.indexOf(selectedVal) !== -1;
+    return (
+      '<div class="dd" id="' + esc(id) + '" data-dd="' + esc(dataKey) + '">' +
+      '<button type="button" class="dd-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="' + esc(labelId) + " " + esc(id) + '-value">' +
+      '<span class="dd-value' + (has ? "" : " is-placeholder") + '" id="' + esc(id) + '-value">' + esc(has ? selectedVal : placeholder) + "</span>" +
+      '<span class="dd-chevron" aria-hidden="true"></span>' +
+      "</button>" +
+      '<ul class="dd-menu" role="listbox" aria-labelledby="' + esc(labelId) + '" hidden>' +
+      options
+        .map(function (opt) {
+          const sel = opt === selectedVal;
+          return (
+            '<li class="dd-option' + (sel ? " is-selected" : "") + '" role="option" tabindex="-1" aria-selected="' + (sel ? "true" : "false") + '" data-value="' + esc(opt) + '">' +
+            '<span>' + esc(opt) + "</span>" +
+            '<span class="dd-check" aria-hidden="true"></span>' +
+            "</li>"
+          );
+        })
+        .join("") +
+      "</ul>" +
+      "</div>"
+    );
   }
 
   function renderChoiceCards(options, selectedVal, dataKey, gridClass) {
@@ -584,15 +628,16 @@
       '<h2 class="section-heading">Identificação</h2>' +
       '<p class="section-desc">Informações básicas do projeto e do responsável pelo briefing.</p>' +
       '<div class="field-grid">' +
-      '<div class="field field-full"><label for="fTipo">Tipo de construção</label>' +
-      '<select id="fTipo" class="select" data-bind="obra.tipoConstrucao">' +
-      '<option value=""' + (o.tipoConstrucao ? "" : " selected") + ' disabled>Selecione o tipo de construção</option>' +
-      ["Condomínio de casas", "Condomínio de prédios", "Misto (residencial + comercial)", "Comercial"]
-        .map(function (t) {
-          return '<option value="' + esc(t) + '"' + (o.tipoConstrucao === t ? " selected" : "") + ">" + esc(t) + "</option>";
-        })
-        .join("") +
-      "</select></div>" +
+      '<div class="field field-full"><span class="field-label" id="fTipoLabel">Tipo de construção</span>' +
+      renderDropdown(
+        "fTipo",
+        ["Condomínio de casas", "Condomínio de prédios", "Misto (residencial + comercial)", "Comercial"],
+        o.tipoConstrucao,
+        "obra.tipoConstrucao",
+        "Selecione o tipo de construção",
+        "fTipoLabel"
+      ) +
+      "</div>" +
       '<div class="field"><label for="fProp">Nome do proprietário / construtora</label><input id="fProp" class="input" type="text" placeholder="Ex.: Construtora Horizonte" value="' +
       esc(o.proprietario) +
       '" data-bind="obra.proprietario" /></div>' +
@@ -1189,6 +1234,71 @@
   }
 
   function bindEvents() {
+    mount.querySelectorAll("[data-dd]").forEach(function (dd) {
+      const trigger = dd.querySelector(".dd-trigger");
+      const menu = dd.querySelector(".dd-menu");
+      const items = Array.prototype.slice.call(dd.querySelectorAll(".dd-option"));
+
+      function open(focusSelected) {
+        closeAllDropdowns(dd);
+        menu.hidden = false;
+        dd.classList.add("is-open");
+        trigger.setAttribute("aria-expanded", "true");
+        if (focusSelected) {
+          const target = dd.querySelector(".dd-option.is-selected") || items[0];
+          if (target) target.focus();
+        }
+      }
+
+      function close(returnFocus) {
+        menu.hidden = true;
+        dd.classList.remove("is-open");
+        trigger.setAttribute("aria-expanded", "false");
+        if (returnFocus) trigger.focus();
+      }
+
+      function choose(item) {
+        setNested(dd.dataset.dd, item.dataset.value);
+        persist();
+        render();
+        const again = document.querySelector('[data-dd="' + dd.dataset.dd + '"] .dd-trigger');
+        if (again) again.focus();
+      }
+
+      trigger.addEventListener("click", function () {
+        if (menu.hidden) open(false);
+        else close(false);
+      });
+
+      trigger.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          open(true);
+        }
+      });
+
+      items.forEach(function (item, i) {
+        item.addEventListener("click", function () { choose(item); });
+        item.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowDown") {
+            e.preventDefault();
+            (items[i + 1] || items[0]).focus();
+          } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            (items[i - 1] || items[items.length - 1]).focus();
+          } else if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            choose(item);
+          } else if (e.key === "Escape") {
+            e.preventDefault();
+            close(true);
+          } else if (e.key === "Tab") {
+            close(false);
+          }
+        });
+      });
+    });
+
     mount.querySelectorAll("[data-bind]").forEach(function (el) {
       el.addEventListener("input", function () {
         setNested(el.dataset.bind, el.value);
