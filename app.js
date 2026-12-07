@@ -334,6 +334,10 @@
       showStep1Errors = false;
       return;
     }
+    markMissing(missing);
+  }
+
+  function markMissing(missing) {
     missing.forEach(function (id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -350,6 +354,8 @@
           ? "Escolha uma opção."
           : id === "kmzDropzone"
           ? "Anexe o arquivo KMZ ou KML."
+          : /^anx\d+Nome$/.test(id)
+          ? "Dê um nome ao anexo."
           : "Campo obrigatório.";
         host.appendChild(msg);
       }
@@ -359,6 +365,43 @@
         if (m) m.remove();
       }, { once: true });
     });
+  }
+
+  // Etapa 4: com anexos, cada um precisa de nome.
+  let showStep4Errors = false;
+
+  function step4Missing() {
+    if (state.obra.anexos !== "Sim") return [];
+    const lista = Array.isArray(state.comum.anexosLista) ? state.comum.anexosLista : [];
+    if (!lista.length) return ["anx0Nome"];
+    return lista
+      .map(function (a, i) { return String(a.nome || "").trim() ? null : "anx" + i + "Nome"; })
+      .filter(Boolean);
+  }
+
+  function markStep4Errors() {
+    if (!showStep4Errors || state.step !== 3 || state.screen !== "form") return;
+    const missing = step4Missing();
+    if (!missing.length) {
+      showStep4Errors = false;
+      return;
+    }
+    markMissing(missing);
+  }
+
+  function requireStep4() {
+    if (!step4Missing().length) return true;
+    showStep4Errors = true;
+    state.screen = "form";
+    state.step = 3;
+    persist(true);
+    render();
+    const first = document.querySelector(".is-invalid");
+    if (first) {
+      first.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (first.tagName === "INPUT" || first.tagName === "TEXTAREA") first.focus({ preventScroll: true });
+    }
+    return false;
   }
 
   function requireStep1() {
@@ -1879,7 +1922,7 @@
     const btnSubmitBriefing = document.getElementById("btnSubmitBriefing");
     if (btnSubmitBriefing) {
       btnSubmitBriefing.addEventListener("click", function () {
-        if (!requireStep1()) return;
+        if (!requireStep1() || !requireStep4()) return;
         const payload = buildBriefingPayload();
         try {
           S.addSubmission(payload);
@@ -1919,6 +1962,7 @@
     else mount.innerHTML = renderStep5();
     bindEvents();
     markStep1Errors();
+    markStep4Errors();
   }
 
   if (brandHome) {
@@ -1995,6 +2039,7 @@
 
   btnNext.addEventListener("click", function () {
     if (state.step === 0 && !requireStep1()) return;
+    if (state.step === 3 && !requireStep4()) return;
     if (state.step < STEPS.length - 1) {
       state.step++;
       persist(true);
