@@ -163,7 +163,7 @@
 
     list.push(
       toggle("viarioInterno", "Viário interno", "Ruas e vias dentro do empreendimento", [
-        { key: "iluminacaoViario", label: "Iluminação do viário", type: "seg", options: ["Responsabilidade do condomínio", "Responsabilidade da prefeitura"], full: true }
+        { key: "iluminacaoViario", label: "Iluminação do viário", type: "seg", options: ["Ornamental", "Pública"], full: true }
       ]),
       tipo === "Condomínio de Casas"
         ? toggle("vagasGaragem", "Vagas coletivas", "Estacionamento comum, fora das casas", [], "Coletivas", "Particulares")
@@ -178,7 +178,7 @@
     list.forEach(function (f) {
       out.push(f);
       if (f.children && f.children.length && o[f.key] === (f.on || "Sim")) {
-        f.children.forEach(function (c) { out.push(Object.assign({ child: true }, c)); });
+        f.children.forEach(function (c) { out.push(Object.assign({ child: true, parent: f.key }, c)); });
       }
     });
     return out;

@@ -2457,3 +2457,76 @@ a.module-card:hover .module-go {
   border-bottom: 2px solid #FFFFFF;
   transform: translateY(-1px) rotate(45deg);
 }
+
+/* Características: cartão com os campos dentro */
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feature-card {
+  background: var(--canvas);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+}
+
+.feature-card:hover {
+  border-color: #9CA3AF;
+}
+
+.feature-card.selected {
+  background: var(--surface-selected);
+  border-color: var(--brand-teal);
+  box-shadow: 0 0 0 1px var(--brand-teal);
+}
+
+.feature-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.feature-head:focus-visible {
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+}
+
+.feature-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 20px 18px;
+}
+
+.feature-body .field-note {
+  background: var(--canvas);
+}
+
+.feature-card.selected .choice-title {
+  color: var(--brand-navy);
+}
+
+.feature-card.selected .choice-radio {
+  border-color: var(--brand-teal);
+  background: var(--brand-teal);
+}
+
+.feature-card.selected .choice-check::after {
+  content: "";
+  width: 5px;
+  height: 10px;
+  border-right: 2px solid #FFFFFF;
+  border-bottom: 2px solid #FFFFFF;
+  transform: translateY(-1px) rotate(45deg);
+}

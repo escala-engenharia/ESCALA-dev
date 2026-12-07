@@ -282,9 +282,9 @@
   }
 
   let state = loadState();
-  if (/^Por conta d/.test(state.obra.iluminacaoViario || "")) {
-    state.obra.iluminacaoViario = state.obra.iluminacaoViario.replace(/^Por conta/, "Responsabilidade");
-  }
+  // Valores antigos da iluminação do viário.
+  if (/condom/i.test(state.obra.iluminacaoViario || "")) state.obra.iluminacaoViario = "Ornamental";
+  if (/prefeitura/i.test(state.obra.iluminacaoViario || "")) state.obra.iluminacaoViario = "Pública";
   state.obra.tipoConstrucao = S.normalizaTipo(state.obra.tipoConstrucao);
 
   function closeAllDropdowns(except) {
@@ -554,65 +554,95 @@
 
   // part "main": perguntas principais (em pares); part "children": campos que abrem com "Sim",
   // em linha inteira logo abaixo, para não quebrar os pares.
-  function renderPorteFields(o, part) {
+  function renderPorteField(f, o, inCard) {
+    const id = "fp_" + f.key;
+    const val = o[f.key] == null ? "" : o[f.key];
+    const cls = "field" + (f.full || inCard ? " field-full" : "");
+    const hint = f.hint ? ' <span class="field-hint">' + esc(f.hint) + "</span>" : "";
+    if (f.type === "seg") {
+      return (
+        '<div class="' + cls + '"><span class="field-label">' + esc(f.label) + hint + "</span>" +
+        '<div id="' + id + '" class="seg-wrap">' + renderSegmented(f.options, val, "obra." + f.key, f.options.length > 2) + "</div></div>"
+      );
+    }
+    if (f.type === "dd") {
+      return (
+        '<div class="' + cls + '"><span class="field-label" id="' + id + 'Label">' + esc(f.label) + hint + "</span>" +
+        renderDropdown(id, f.options, val, "obra." + f.key, f.placeholder || "Selecione", id + "Label") +
+        "</div>"
+      );
+    }
+    const isNum = f.type === "number";
+    return (
+      '<div class="' + cls + '"><label for="' + id + '">' + esc(f.label) + hint + "</label>" +
+      '<input id="' + id + '" class="input" type="' + (isNum ? "number" : "text") + '"' +
+      (isNum ? ' inputmode="numeric" min="' + (f.min == null ? 1 : f.min) + '"' : "") +
+      ' placeholder="' + esc(f.placeholder || "") + '" value="' + esc(val) + '" data-bind="obra.' + esc(f.key) + '" /></div>'
+    );
+  }
+
+  // Campos de porte (sem as características, que ficam nos cartões).
+  function renderPorteFields(o) {
     const fields = S.porteFields(o).filter(function (f) {
-      if (f.type === "toggle") return false;
-      return part === "children" ? f.child : !f.child;
+      return f.type !== "toggle" && !f.child;
     });
-    if (part === "children" && !fields.length) return "";
     if (!fields.length) {
       return '<div class="field field-full"><p class="field-note">Escolha o tipo de construção para ver os campos de porte da obra.</p></div>';
     }
     return fields
       .map(function (f) {
-        const id = "fp_" + f.key;
-        const val = o[f.key] == null ? "" : o[f.key];
-        const cls = "field" + (f.full ? " field-full" : "") + (f.child ? " field-child" : "");
-        const hint = f.hint ? ' <span class="field-hint">' + esc(f.hint) + "</span>" : "";
-        if (f.type === "seg") {
-          return (
-            '<div class="' + cls + '"><span class="field-label">' + esc(f.label) + hint + "</span>" +
-            '<div id="' + id + '" class="seg-wrap">' + renderSegmented(f.options, val, "obra." + f.key, f.options.length > 2) + "</div></div>"
-          );
-        }
-        if (f.type === "dd") {
-          return (
-            '<div class="' + cls + '"><span class="field-label" id="' + id + 'Label">' + esc(f.label) + hint + "</span>" +
-            renderDropdown(id, f.options, val, "obra." + f.key, f.placeholder || "Selecione", id + "Label") +
-            "</div>"
-          );
-        }
-        const isNum = f.type === "number";
-        return (
-          '<div class="' + cls + '"><label for="' + id + '">' + esc(f.label) + hint + "</label>" +
-          '<input id="' + id + '" class="input" type="' + (isNum ? "number" : "text") + '"' +
-          (isNum ? ' inputmode="numeric" min="' + (f.min == null ? 1 : f.min) + '"' : "") +
-          ' placeholder="' + esc(f.placeholder || "") + '" value="' + esc(val) + '" data-bind="obra.' + esc(f.key) + '" /></div>'
-        );
+        return renderPorteField(f, o, false);
       })
       .join("");
   }
 
-  // Características do empreendimento: cartões que se marcam e desmarcam.
+  // Características do empreendimento: cada cartão se marca e, marcado, mostra os campos dele.
   function renderCaracteristicas(o) {
-    const toggles = S.porteFields(o).filter(function (f) {
+    const all = S.porteFields(o);
+    const toggles = all.filter(function (f) {
       return f.type === "toggle";
     });
     if (!toggles.length) return "";
     toggles.push({ key: "faseado", label: "Projeto faseado", desc: "Entregas em fases ou etapas", on: "Sim", off: "Não" });
+
+    function body(f) {
+      if (f.key === "anexos") {
+        return '<p class="field-note">Os anexos são cadastrados na Etapa 4, cada um com seus equipamentos.</p>';
+      }
+      if (f.key === "faseado") {
+        return (
+          '<div class="field field-full"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
+          esc(o.fasesDetalhes) +
+          "</textarea></div>"
+        );
+      }
+      return all
+        .filter(function (c) {
+          return c.parent === f.key;
+        })
+        .map(function (c) {
+          return renderPorteField(c, o, true);
+        })
+        .join("");
+    }
+
     return (
       '<div class="field field-full"><span class="field-label">Características do empreendimento <span class="field-hint field-hint-end">marque o que houver</span></span>' +
-      '<div class="choice-grid two-col">' +
+      '<div class="feature-list">' +
       toggles
         .map(function (f) {
           const on = o[f.key] === f.on;
+          const inner = on ? body(f) : "";
           return (
-            '<button type="button" class="choice-card is-toggle' + (on ? " selected" : "") + '" aria-pressed="' + (on ? "true" : "false") + '"' +
+            '<div class="feature-card' + (on ? " selected" : "") + '">' +
+            '<button type="button" class="feature-head" aria-pressed="' + (on ? "true" : "false") + '"' +
             ' data-toggle="obra.' + esc(f.key) + '" data-on="' + esc(f.on) + '" data-off="' + esc(f.off) + '">' +
             '<span class="choice-body"><span class="choice-title">' + esc(f.label) + "</span>" +
             '<span class="choice-desc">' + esc(f.desc) + "</span></span>" +
             '<span class="choice-radio choice-check" aria-hidden="true"></span>' +
-            "</button>"
+            "</button>" +
+            (inner ? '<div class="feature-body">' + inner + "</div>" : "") +
+            "</div>"
           );
         })
         .join("") +
@@ -871,17 +901,8 @@
       '<div class="field field-full"><label for="fEnd">Endereço completo da obra</label><input id="fEnd" class="input" type="text" placeholder="Rua, número, bairro ou loteamento" value="' +
       esc(o.endereco) +
       '" data-bind="obra.endereco" /></div>' +
-      renderPorteFields(o, "main") +
+      renderPorteFields(o) +
       renderCaracteristicas(o) +
-      renderPorteFields(o, "children") +
-      (o.anexos === "Sim" && S.porteFields(o).length
-        ? '<div class="field field-full field-child"><p class="field-note">Os anexos são cadastrados na Etapa 4, cada um com seus equipamentos.</p></div>'
-        : "") +
-      (o.faseado === "Sim"
-        ? '<div class="field field-full field-child"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
-          esc(o.fasesDetalhes) +
-          "</textarea></div>"
-        : "") +
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
