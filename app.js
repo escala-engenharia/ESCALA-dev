@@ -204,6 +204,7 @@
         viarioInterno: "",
         iluminacaoViario: "",
         edificioGaragem: "",
+        vagasGaragem: "",
         pavEdificioGaragem: "",
         anexos: "",
         anexosDescricao: "",
@@ -1264,7 +1265,7 @@
       "</div>" +
       (perfil.garagem
         ? '<div class="field field-full"><span class="field-label">' +
-          (perfil.casas ? "Edifício garagem — acionamento das luminárias" : "Garagem coberta — acionamento das luminárias") +
+          (perfil.casas ? "Estacionamento coletivo — acionamento das luminárias" : "Garagem coberta — acionamento das luminárias") +
           "</span>" +
           renderSegmented(["Sensor de presença", "Botoeira no quadro", "Outro"], c.garagemAcionamento, "comum.garagemAcionamento", true) +
           (c.garagemAcionamento === "Outro"

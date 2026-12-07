@@ -164,9 +164,11 @@
       simNao("viarioInterno", "Haverá viário interno?", [
         { key: "iluminacaoViario", label: "Iluminação do viário", type: "seg", options: ["Responsabilidade do condomínio", "Responsabilidade da prefeitura"], full: true }
       ]),
-      simNao("edificioGaragem", "Haverá edifício garagem?", [
-        num("pavEdificioGaragem", "Pavimentos do edifício garagem", { placeholder: "Ex.: 3" })
-      ]),
+      tipo === "Condomínio de Casas"
+        ? { key: "vagasGaragem", label: "As vagas de garagem são", type: "seg", options: ["Particulares", "Coletivas"] }
+        : simNao("edificioGaragem", "Haverá edifício garagem?", [
+            num("pavEdificioGaragem", "Pavimentos do edifício garagem", { placeholder: "Ex.: 3" })
+          ]),
       simNao("anexos", "Haverá anexos?")
     );
 
@@ -208,7 +210,7 @@
       comercial: comercial,
       hall: !casas,
       dafee: !semElevador,
-      garagem: !casas || o.edificioGaragem === "Sim",
+      garagem: !casas || o.vagasGaragem === "Coletivas",
       guarita: casas,
       portariaResidencial: !comercial,
       acessoComercial: comercial
