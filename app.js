@@ -156,6 +156,7 @@
       kind: "Apartamento",
       qty: "",
       area: "",
+      areaLote: "",
       equipments: {},
       systems: {
         central: "Não",
@@ -183,6 +184,7 @@
         proprietario: "",
         empreendimento: "",
         tipoConstrucao: "",
+        arquitetura: [],
         padrao: "Médio",
         responsavel: "",
         responsavelTelefone: "",
@@ -947,8 +949,40 @@
           '<div class="dropzone-title">Arraste o arquivo .KMZ aqui ou clique para selecionar</div>' +
           '<div class="dropzone-sub">Formatos aceitos: .kmz ou .kml (Google Earth)</div>' +
           "</div>") +
+      "</section>" +
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Projeto de Arquitetura</h2>' +
+      '<p class="section-desc">Anexe as plantas de arquitetura disponíveis: implantação, pavimentos tipo, cortes e fachadas. Pode enviar vários arquivos.</p>' +
+      (arquivosArq().length
+        ? '<div class="file-list">' +
+          arquivosArq()
+            .map(function (f, i) {
+              return (
+                '<div class="file-attached">' +
+                '<div class="file-meta">' +
+                '<span class="file-check" aria-hidden="true">✓</span>' +
+                '<div><div class="file-name">' + esc(f.name) + '</div><div class="file-size">' + esc(formatBytes(f.size)) + "</div></div>" +
+                "</div>" +
+                '<button type="button" class="btn-link-danger" data-arq-remove="' + i + '">Remover</button>' +
+                "</div>"
+              );
+            })
+            .join("") +
+          "</div>"
+        : "") +
+      '<div class="dropzone' + (arquivosArq().length ? " dropzone-compact" : "") + '" id="arqDropzone">' +
+      '<input type="file" id="arqInput" multiple accept=".pdf,.dwg,.dxf,.rvt,.ifc,.zip,.jpg,.jpeg,.png" />' +
+      '<div class="dropzone-icon" aria-hidden="true">+</div>' +
+      '<div class="dropzone-title">' + (arquivosArq().length ? "Adicionar mais arquivos" : "Arraste os arquivos de arquitetura aqui ou clique para selecionar") + "</div>" +
+      '<div class="dropzone-sub">PDF, DWG, DXF, RVT, IFC, ZIP ou imagens</div>' +
+      "</div>" +
       "</section>"
     );
+  }
+
+  function arquivosArq() {
+    if (!Array.isArray(state.obra.arquitetura)) state.obra.arquitetura = [];
+    return state.obra.arquitetura;
   }
 
   function renderStep2() {
@@ -1083,20 +1117,28 @@
       "</div>" +
       '<section class="form-section" style="border-top:0;padding-top:0;margin-top:0">' +
       '<div class="field-grid">' +
-      (kinds.length > 1
-        ? '<div class="field"><span class="field-label">Modalidade</span>' +
-          renderSegmented(kinds, unit.kind, "unit.kind", true) +
-          "</div>"
-        : "") +
-      '<div class="field"><label for="uName">Identificação da variação</label><input id="uName" class="input" type="text" value="' +
-      esc(unit.name) +
-      '" data-unit-prop="name" /></div>' +
-      '<div class="field"><label for="uQty">Quantidade de unidades</label><input id="uQty" class="input" type="number" min="0" placeholder="Ex.: 64" value="' +
-      esc(unit.qty) +
-      '" data-unit-prop="qty" /></div>' +
-      '<div class="field"><label for="uArea">' + (isLoja ? "Área da loja / sala (m²)" : "Área privativa (m²)") + '</label><input id="uArea" class="input" type="number" min="0" step="0.01" placeholder="Ex.: 72,5" value="' +
-      esc(unit.area) +
-      '" data-unit-prop="area" /></div>' +
+      (function () {
+        const isCasa = unit.kind === "Casa";
+        const campos = [];
+        if (kinds.length > 1) {
+          campos.push('<span class="field-label">Modalidade</span>' + renderSegmented(kinds, unit.kind, "unit.kind", true));
+        }
+        campos.push('<label for="uName">Identificação da variação</label><input id="uName" class="input" type="text" value="' + esc(unit.name) + '" data-unit-prop="name" />');
+        campos.push('<label for="uQty">Quantidade de unidades</label><input id="uQty" class="input" type="number" min="0" placeholder="Ex.: 64" value="' + esc(unit.qty) + '" data-unit-prop="qty" />');
+        campos.push(
+          '<label for="uArea">' + (isLoja ? "Área da loja / sala (m²)" : isCasa ? "Área construída (m²)" : "Área privativa (m²)") + "</label>" +
+          '<input id="uArea" class="input" type="number" min="0" step="0.01" placeholder="' + (isCasa ? "Ex.: 180" : "Ex.: 72,5") + '" value="' + esc(unit.area) + '" data-unit-prop="area" />'
+        );
+        if (isCasa) {
+          campos.push('<label for="uLote">Área do lote (m²)</label><input id="uLote" class="input" type="number" min="0" step="0.01" placeholder="Ex.: 360" value="' + esc(unit.areaLote) + '" data-unit-prop="areaLote" />');
+        }
+        // Número ímpar de campos: o primeiro ocupa a linha toda, para não sobrar vão.
+        return campos
+          .map(function (c, i) {
+            return '<div class="field' + (i === 0 && campos.length % 2 ? " field-full" : "") + '">' + c + "</div>";
+          })
+          .join("");
+      })() +
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
@@ -1388,6 +1430,11 @@
     );
   }
 
+  function areaUnidadeTexto(u) {
+    if (u.kind === "Casa") return "construída " + (u.area || "—") + " m² · lote " + (u.areaLote || "—") + " m²";
+    return (u.area || "—") + " m²";
+  }
+
   function summarizeEquipments(catalog, mapObj) {
     return catalog
       .filter(function (item) {
@@ -1498,6 +1545,9 @@
       '<div class="summary-item full"><span class="summary-k">Endereço</span><span class="summary-v">' + esc(o.endereco || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Projeto faseado</span><span class="summary-v">' + esc((o.faseado || "Não informado") + (temFases(o.faseado) && o.fasesDetalhes ? " — " + o.fasesDetalhes : "")) + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Arquivo KMZ / KML</span><span class="summary-v">' + esc(o.kmz ? o.kmz.name + " (" + formatBytes(o.kmz.size) + ")" : "Não anexado") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Arquitetura</span><span class="summary-v">' +
+      esc(arquivosArq().length ? arquivosArq().map(function (f) { return f.name; }).join(", ") : "Nenhum arquivo anexado") +
+      "</span></div>" +
       "</div>" +
       "</div>" +
       '<div class="summary-block">' +
@@ -1524,8 +1574,8 @@
             " · " +
             esc(u.qty || "0") +
             " unid. · " +
-            esc(u.area || "—") +
-            " m²</div>" +
+            esc(areaUnidadeTexto(u)) +
+            "</div>" +
             (list.length
               ? '<div class="summary-chips">' +
                 list
@@ -1846,6 +1896,41 @@
         }
       });
     }
+
+    const arqInput = document.getElementById("arqInput");
+    const arqDrop = document.getElementById("arqDropzone");
+    if (arqInput && arqDrop) {
+      function addArq(files) {
+        Array.prototype.forEach.call(files || [], function (file) {
+          arquivosArq().push({ name: file.name, size: file.size, type: file.type || "" });
+        });
+        persist();
+        render();
+      }
+      arqInput.addEventListener("change", function () {
+        addArq(arqInput.files);
+      });
+      arqDrop.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        arqDrop.classList.add("dragover");
+      });
+      arqDrop.addEventListener("dragleave", function () {
+        arqDrop.classList.remove("dragover");
+      });
+      arqDrop.addEventListener("drop", function (e) {
+        e.preventDefault();
+        arqDrop.classList.remove("dragover");
+        if (e.dataTransfer) addArq(e.dataTransfer.files);
+      });
+    }
+
+    mount.querySelectorAll("[data-arq-remove]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        arquivosArq().splice(Number(btn.dataset.arqRemove), 1);
+        persist();
+        render();
+      });
+    });
 
     const btnRemoveKmz = document.getElementById("btnRemoveKmz");
     if (btnRemoveKmz) {

@@ -250,7 +250,7 @@
         return (
           '<div style="margin-bottom:14px">' +
           '<div class="summary-v" style="font-weight:600;margin-bottom:6px">' +
-          esc((u.name || "Tipo") + " · " + (u.kind || "Apartamento") + " · " + (u.qty || "0") + " unid. · " + (u.area || "—") + " m²") +
+          esc((u.name || "Tipo") + " · " + (u.kind || "Apartamento") + " · " + (u.qty || "0") + " unid. · " + (u.kind === "Casa" ? "construída " + (u.area || "—") + " m² · lote " + (u.areaLote || "—") + " m²" : (u.area || "—") + " m²")) +
           "</div>" +
           (chips ? '<div class="summary-chips">' + chips + "</div>" : '<span class="summary-k">Sem equipamentos marcados.</span>') +
           "</div>"
@@ -306,6 +306,9 @@
         .join("") +
       '<div class="summary-item"><span class="summary-k">Faseado</span><span class="summary-v">' + esc(o.faseado || "Não") + "</span></div>" +
       '<div class="summary-item full"><span class="summary-k">Endereço / KMZ</span><span class="summary-v">' + esc((o.endereco || "—") + " · KMZ: " + (o.kmz ? o.kmz.name : "Não anexado")) + "</span></div>" +
+      '<div class="summary-item full"><span class="summary-k">Arquitetura</span><span class="summary-v">' +
+      esc(Array.isArray(o.arquitetura) && o.arquitetura.length ? o.arquitetura.map(function (f) { return f.name; }).join(", ") : "Nenhum arquivo anexado") +
+      "</span></div>" +
       "</div>" +
       "</div>" +
       '<div class="summary-block">' +

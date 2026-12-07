@@ -56,7 +56,8 @@ body {
   left: 0;
   right: 0;
   height: 3px;
-  background: rgba(15, 35, 94, 0.08);
+  /* Cor sólida: translúcida, deixava o conteúdo aparecer por trás ao rolar. */
+  background: #ECEEF2;
   z-index: 50;
 }
 
@@ -2554,4 +2555,20 @@ a.module-card:hover .module-go {
 
 .feature-card.is-open .feature-head {
   cursor: default;
+}
+
+/* Arquivos de arquitetura */
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dropzone-compact {
+  padding: 18px;
+}
+
+.dropzone-compact .dropzone-icon {
+  display: none;
 }
