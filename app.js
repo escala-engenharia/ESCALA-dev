@@ -212,6 +212,75 @@
   }
 
   let state = loadState();
+
+  // Etapa 1: tudo obrigatório, exceto o CEP.
+  let showStep1Errors = false;
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function step1Missing() {
+    const o = state.obra;
+    const checks = [
+      ["fProp", o.proprietario],
+      ["fEmp", o.empreendimento],
+      ["fResp", o.responsavel],
+      ["fRespTel", o.responsavelTelefone],
+      ["fRespEmail", EMAIL_RE.test(String(o.responsavelEmail || "").trim()) ? "ok" : ""],
+      ["fCid", o.cidadeUf],
+      ["fEnd", o.endereco],
+      ["fTorres", o.numTorres],
+      ["fPav", o.numPavimentos]
+    ];
+    if (o.faseado === "Sim") checks.push(["fFases", o.fasesDetalhes]);
+    checks.push(["kmzDropzone", o.kmz ? "ok" : ""]);
+    return checks
+      .filter(function (c) { return !String(c[1] || "").trim(); })
+      .map(function (c) { return c[0]; });
+  }
+
+  function markStep1Errors() {
+    if (!showStep1Errors || state.step !== 0 || state.screen !== "form") return;
+    const missing = step1Missing();
+    if (!missing.length) {
+      showStep1Errors = false;
+      return;
+    }
+    missing.forEach(function (id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add("is-invalid");
+      const host = el.closest(".field") || el.parentElement;
+      if (host && !host.querySelector(".field-error")) {
+        const msg = document.createElement("span");
+        msg.className = "field-error";
+        msg.textContent = id === "fRespEmail" && String(state.obra.responsavelEmail || "").trim()
+          ? "Informe um e-mail válido."
+          : id === "kmzDropzone"
+          ? "Anexe o arquivo KMZ ou KML."
+          : "Campo obrigatório.";
+        host.appendChild(msg);
+      }
+      el.addEventListener("input", function () {
+        el.classList.remove("is-invalid");
+        const m = host && host.querySelector(".field-error");
+        if (m) m.remove();
+      }, { once: true });
+    });
+  }
+
+  function requireStep1() {
+    if (!step1Missing().length) return true;
+    showStep1Errors = true;
+    state.screen = "form";
+    state.step = 0;
+    persist(true);
+    render();
+    const first = document.querySelector(".is-invalid");
+    if (first) {
+      first.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (first.tagName === "INPUT" || first.tagName === "TEXTAREA") first.focus({ preventScroll: true });
+    }
+    return false;
+  }
   let cepLookupStatus = "";
   let keyInputError = "";
   let activeCandidate = null;
@@ -544,7 +613,7 @@
       '<h2 class="section-heading">Localização e Porte da Construção</h2>' +
       '<p class="section-desc">Dados que ajudam a dimensionar a entrada de energia, concessionária e prazos.</p>' +
       '<div class="field-grid">' +
-      '<div class="field"><label for="fCep">CEP <span class="cep-status" id="cepStatus">' +
+      '<div class="field"><label for="fCep">CEP <span class="field-hint">opcional</span> <span class="cep-status" id="cepStatus">' +
       esc(cepLookupStatus) +
       '</span></label><input id="fCep" class="input" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000" value="' +
       esc(o.cep) +
@@ -1462,6 +1531,7 @@
     const btnSubmitBriefing = document.getElementById("btnSubmitBriefing");
     if (btnSubmitBriefing) {
       btnSubmitBriefing.addEventListener("click", function () {
+        if (!requireStep1()) return;
         const payload = buildBriefingPayload();
         try {
           S.addSubmission(payload);
@@ -1500,6 +1570,7 @@
     else if (state.step === 3) mount.innerHTML = renderStep4();
     else mount.innerHTML = renderStep5();
     bindEvents();
+    markStep1Errors();
   }
 
   if (brandHome) {
@@ -1557,8 +1628,10 @@
   stepPills.addEventListener("click", function (e) {
     const btn = e.target.closest("[data-step-pill]");
     if (!btn) return;
+    const target = Number(btn.dataset.stepPill);
+    if (target > 0 && !requireStep1()) return;
     state.screen = "form";
-    state.step = Number(btn.dataset.stepPill);
+    state.step = target;
     persist(true);
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1574,6 +1647,7 @@
   });
 
   btnNext.addEventListener("click", function () {
+    if (state.step === 0 && !requireStep1()) return;
     if (state.step < STEPS.length - 1) {
       state.step++;
       persist(true);

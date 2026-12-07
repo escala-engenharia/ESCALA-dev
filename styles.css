@@ -2251,3 +2251,27 @@ a.module-card:hover .module-go {
     padding: 12px 16px;
   }
 }
+
+/* Campos obrigatórios */
+.input.is-invalid,
+.textarea.is-invalid {
+  border-color: #D92D20;
+  box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.12);
+}
+
+.dropzone.is-invalid {
+  border-color: #D92D20;
+  background: #FEF3F2;
+}
+
+.field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #B42318;
+}
+
+.form-section > .field-error {
+  margin-top: 8px;
+}
