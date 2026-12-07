@@ -948,12 +948,12 @@
     return (
       '<div class="welcome-shell">' +
       '<span class="eyebrow">Escala Engenharia · Projetos Elétricos</span>' +
-      '<h1 class="welcome-title">Briefing técnico do seu empreendimento.</h1>' +
-      '<p class="welcome-lead">Em cerca de 5 minutos, reunimos os dados da obra, diretrizes de tensão e equipamentos previstos para iniciar o projeto elétrico sem retrabalho.</p>' +
+      '<h1 class="welcome-title">Ficha Briefing</h1>' +
+      '<p class="welcome-lead">Em cerca de 5 minutos, reunimos os dados da obra e as diretrizes de instalações elétricas para iniciar o projeto!</p>' +
       '<div class="welcome-steps">' +
-      '<div class="welcome-row"><span class="welcome-num">01</span><div><div class="welcome-row-title">Obra e Localização</div><div class="welcome-row-desc">Torres, pavimentos, faseamento, endereço e arquivo .KMZ do terreno.</div></div></div>' +
-      '<div class="welcome-row"><span class="welcome-num">02</span><div><div class="welcome-row-title">Diretrizes de Voltagem</div><div class="welcome-row-desc">Tensão principal da cidade e confirmação da solução mais econômica para iluminação e tomadas.</div></div></div>' +
-      '<div class="welcome-row"><span class="welcome-num">03</span><div><div class="welcome-row-title">Equipamentos e Sistemas</div><div class="welcome-row-desc">Cargas das unidades habitacionais e áreas comuns (CFTV, gerador, SPDA e infraestrutura).</div></div></div>' +
+      '<div class="welcome-row"><span class="welcome-num">01</span><div><div class="welcome-row-title">Obra e Localização</div><div class="welcome-row-desc">Torres, número de pavimentos, faseamento, endereço e arquivo .KMZ do terreno.</div></div></div>' +
+      '<div class="welcome-row"><span class="welcome-num">02</span><div><div class="welcome-row-title">Diretrizes de Tensão</div><div class="welcome-row-desc">Tensão cultural da cidade e confirmação da solução mais econômica para iluminação e tomadas.</div></div></div>' +
+      '<div class="welcome-row"><span class="welcome-num">03</span><div><div class="welcome-row-title">Equipamentos e Sistemas</div><div class="welcome-row-desc">Equipamentos das unidades habitacionais e áreas comuns.</div></div></div>' +
       "</div>" +
       actionBlock +
       "</div>"
