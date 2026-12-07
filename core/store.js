@@ -158,9 +158,7 @@
       simNao("edificioGaragem", "Haverá edifício garagem?", [
         num("pavEdificioGaragem", "Pavimentos do edifício garagem", { placeholder: "Ex.: 3" })
       ]),
-      simNao("anexos", "Haverá anexos?", [
-        { key: "anexosDescricao", label: "Quais anexos?", type: "text", placeholder: "Ex.: clube, guarita, área técnica, quiosques", full: true }
-      ])
+      simNao("anexos", "Haverá anexos?")
     );
 
     // Resolve os campos condicionais (só aparecem com "Sim").
@@ -207,6 +205,33 @@
     };
   }
 
+  const TIPOS_ANEXO = [
+    "Clube / salão de festas",
+    "Guarita / portaria",
+    "Área técnica (bombas, gerador, subestação)",
+    "Quiosque / churrasqueira",
+    "Academia / vestiários",
+    "Piscina / casa de máquinas",
+    "Outro"
+  ];
+
+  function anexosResumo(obra, comum) {
+    const o = obra || {};
+    const c = comum || {};
+    if (o.anexos !== "Sim") return [];
+    const lista = Array.isArray(c.anexosLista) ? c.anexosLista : [];
+    if (!lista.length) {
+      return [["Anexos", String(o.anexosDescricao || "").trim() || "Não detalhados"]];
+    }
+    return lista.map(function (a, i) {
+      const nome = String(a.nome || "").trim() || "Anexo " + (i + 1);
+      const partes = [a.tipo || "Tipo não informado"];
+      if (String(a.pavimentos || "").trim()) partes.push(a.pavimentos + " pav.");
+      partes.push(String(a.dentro || "").trim() || "Conteúdo não informado");
+      return ["Anexo · " + nome, partes.join(" · ")];
+    });
+  }
+
   function areaComumResumo(obra, comum) {
     const c = comum || {};
     const p = areaComumPerfil(obra);
@@ -231,7 +256,7 @@
       rows.push(["Controle de acesso / estacionamento", v(c.controleAcesso) + " · Cancela: " + v(c.estacionamentoCancela)]);
     }
     rows.push(["SPDA / Fotovoltaico", v(c.spdaAterramento) + " · FV: " + v(c.fotovoltaico)]);
-    return rows;
+    return anexosResumo(obra, c).concat(rows);
   }
 
   function esc(val) {
@@ -434,6 +459,8 @@
     porteResumo: porteResumo,
     areaComumPerfil: areaComumPerfil,
     areaComumResumo: areaComumResumo,
+    TIPOS_ANEXO: TIPOS_ANEXO,
+    anexosResumo: anexosResumo,
     formatDate: formatDate,
     encodeKeyPayload: encodeKeyPayload,
     decodeKeyPayload: decodeKeyPayload,

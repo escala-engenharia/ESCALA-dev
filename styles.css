@@ -2419,3 +2419,35 @@ a.module-card:hover .module-go {
 .field-hint-end {
   margin-left: auto;
 }
+
+/* Anexos (Etapa 4) */
+.anexo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.anexo-card {
+  padding: 18px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  background: var(--canvas);
+}
+
+.anexo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  min-height: 30px;
+}
+
+.anexo-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.anexo-add {
+  margin-top: 14px;
+}

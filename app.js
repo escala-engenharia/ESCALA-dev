@@ -243,6 +243,7 @@
         },
         portariaFacial: "Não",
         portariaBiometria: "Não",
+        anexosLista: [],
         portariaTipo: "Guarita com porteiro",
         portoesAcionamento: "Motor com controle / tag",
         controleAcesso: "Não",
@@ -1006,7 +1007,57 @@
     );
   }
 
+  function novoAnexo() {
+    return { tipo: "", nome: "", pavimentos: "", dentro: "" };
+  }
+
+  function prepararAnexos() {
+    const c = state.comum;
+    if (!Array.isArray(c.anexosLista)) c.anexosLista = [];
+    if (state.obra.anexos === "Sim" && !c.anexosLista.length) {
+      const a = novoAnexo();
+      // Rascunhos antigos tinham só um texto "Quais anexos?" na Etapa 1.
+      if (String(state.obra.anexosDescricao || "").trim()) a.dentro = state.obra.anexosDescricao;
+      c.anexosLista.push(a);
+    }
+  }
+
+  function renderAnexos() {
+    if (state.obra.anexos !== "Sim") return "";
+    const lista = state.comum.anexosLista;
+    return (
+      '<section class="form-section">' +
+      '<h2 class="section-heading">Anexos</h2>' +
+      '<p class="section-desc">Cadastre cada anexo informado na Etapa 1 e o que terá dentro: ambientes, equipamentos e cargas.</p>' +
+      '<div class="anexo-list">' +
+      lista
+        .map(function (a, i) {
+          const id = "anx" + i;
+          return (
+            '<div class="anexo-card">' +
+            '<div class="anexo-head"><span class="anexo-title">Anexo ' + (i + 1) + "</span>" +
+            (lista.length > 1 ? '<button type="button" class="btn-link-danger" data-anexo-remove="' + i + '">Remover</button>' : "") +
+            "</div>" +
+            '<div class="field-grid">' +
+            '<div class="field field-full"><span class="field-label" id="' + id + 'TipoLabel">Tipo</span>' +
+            renderDropdown(id + "Tipo", S.TIPOS_ANEXO, a.tipo, "comum.anexosLista." + i + ".tipo", "Selecione o tipo de anexo", id + "TipoLabel") +
+            "</div>" +
+            '<div class="field"><label for="' + id + 'Nome">Nome</label><input id="' + id + 'Nome" class="input" type="text" placeholder="Ex.: Clube central" value="' + esc(a.nome) + '" data-bind="comum.anexosLista.' + i + '.nome" /></div>' +
+            '<div class="field"><label for="' + id + 'Pav">Pavimentos</label><input id="' + id + 'Pav" class="input" type="number" inputmode="numeric" min="1" placeholder="Ex.: 1" value="' + esc(a.pavimentos) + '" data-bind="comum.anexosLista.' + i + '.pavimentos" /></div>' +
+            '<div class="field field-full"><label for="' + id + 'Dentro">O que terá dentro</label><textarea id="' + id + 'Dentro" class="textarea" placeholder="Ex.: salão de festas, cozinha, sauna, academia, ar-condicionado, bombas da piscina" data-bind="comum.anexosLista.' + i + '.dentro">' + esc(a.dentro) + "</textarea></div>" +
+            "</div>" +
+            "</div>"
+          );
+        })
+        .join("") +
+      "</div>" +
+      '<button type="button" class="btn-secondary-sm anexo-add" id="btnAddAnexo">+ Adicionar anexo</button>' +
+      "</section>"
+    );
+  }
+
   function renderStep4() {
+    prepararAnexos();
     const c = state.comum;
     const perfil = S.areaComumPerfil(state.obra);
     const activeCommon = COMMON_EQUIPMENT_CATALOG.filter(function (item) {
@@ -1019,6 +1070,7 @@
       '<h1 class="step-title">Infraestrutura das áreas comuns.</h1>' +
       '<p class="step-subtitle">Equipamentos de lazer, medição, gerador, tomadas de uso comum, segurança, SPDA e energia limpa.</p>' +
       "</div>" +
+      renderAnexos() +
       '<section class="form-section">' +
       '<h2 class="section-heading">Equipamentos da Área Comum</h2>' +
       '<div class="equip-toolbar">' +
@@ -1437,6 +1489,29 @@
             close(false);
           }
         });
+      });
+    });
+
+    const btnAddAnexo = document.getElementById("btnAddAnexo");
+    if (btnAddAnexo) {
+      btnAddAnexo.addEventListener("click", function () {
+        state.comum.anexosLista.push(novoAnexo());
+        persist();
+        render();
+        const n = state.comum.anexosLista.length - 1;
+        const el = document.getElementById("anx" + n + "Nome");
+        if (el) {
+          el.closest(".anexo-card").scrollIntoView({ behavior: "smooth", block: "center" });
+          el.focus({ preventScroll: true });
+        }
+      });
+    }
+
+    mount.querySelectorAll("[data-anexo-remove]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.comum.anexosLista.splice(Number(btn.dataset.anexoRemove), 1);
+        persist();
+        render();
       });
     });
 
