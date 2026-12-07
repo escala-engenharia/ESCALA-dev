@@ -281,6 +281,9 @@
   }
 
   let state = loadState();
+  if (/^Por conta d/.test(state.obra.iluminacaoViario || "")) {
+    state.obra.iluminacaoViario = state.obra.iluminacaoViario.replace(/^Por conta/, "Responsabilidade");
+  }
   state.obra.tipoConstrucao = S.normalizaTipo(state.obra.tipoConstrucao);
 
   function closeAllDropdowns(except) {
@@ -547,8 +550,13 @@
     );
   }
 
-  function renderPorteFields(o) {
-    const fields = S.porteFields(o);
+  // part "main": perguntas principais (em pares); part "children": campos que abrem com "Sim",
+  // em linha inteira logo abaixo, para não quebrar os pares.
+  function renderPorteFields(o, part) {
+    const fields = S.porteFields(o).filter(function (f) {
+      return part === "children" ? f.child : !f.child;
+    });
+    if (part === "children" && !fields.length) return "";
     if (!fields.length) {
       return '<div class="field field-full"><p class="field-note">Escolha o tipo de construção para ver os campos de porte da obra.</p></div>';
     }
@@ -833,10 +841,11 @@
       '<div class="field field-full"><label for="fEnd">Endereço completo da obra</label><input id="fEnd" class="input" type="text" placeholder="Rua, número, bairro ou loteamento" value="' +
       esc(o.endereco) +
       '" data-bind="obra.endereco" /></div>' +
-      renderPorteFields(o) +
+      renderPorteFields(o, "main") +
       '<div class="field"><span class="field-label">O projeto será faseado?</span>' +
       renderSegmented(["Não", "Sim"], o.faseado, "obra.faseado", false) +
       "</div>" +
+      renderPorteFields(o, "children") +
       (o.faseado === "Sim"
         ? '<div class="field field-full field-child"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
           esc(o.fasesDetalhes) +

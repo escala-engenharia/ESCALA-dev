@@ -162,7 +162,7 @@
 
     list.push(
       simNao("viarioInterno", "Haverá viário interno?", [
-        { key: "iluminacaoViario", label: "Iluminação do viário", type: "seg", options: ["Por conta do condomínio", "Por conta da prefeitura"], full: true }
+        { key: "iluminacaoViario", label: "Iluminação do viário", type: "seg", options: ["Responsabilidade do condomínio", "Responsabilidade da prefeitura"], full: true }
       ]),
       simNao("edificioGaragem", "Haverá edifício garagem?", [
         num("pavEdificioGaragem", "Pavimentos do edifício garagem", { placeholder: "Ex.: 3" })
