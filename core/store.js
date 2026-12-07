@@ -189,6 +189,51 @@
     });
   }
 
+  // Etapa 4: o que aparece na área comum conforme o tipo de construção.
+  function areaComumPerfil(obra) {
+    const o = obra || {};
+    const casas = o.tipoConstrucao === "Condomínio de casas";
+    const comercial = o.tipoConstrucao === "Comercial";
+    const semElevador = casas || String(o.elevadoresPorTorre == null ? "" : o.elevadoresPorTorre).trim() === "0";
+    return {
+      casas: casas,
+      comercial: comercial,
+      hall: !casas,
+      dafee: !semElevador,
+      garagem: !casas || o.edificioGaragem === "Sim",
+      guarita: casas,
+      portariaResidencial: !comercial,
+      acessoComercial: comercial
+    };
+  }
+
+  function areaComumResumo(obra, comum) {
+    const c = comum || {};
+    const p = areaComumPerfil(obra);
+    const v = function (x) { return String(x || "").trim() || "—"; };
+    const rows = [["Medição Bus-Way / Gás", "Bus-Way: " + v(c.medicaoBusway) + " · Gás/Água: " + v(c.medicaoGas)]];
+    rows.push(p.dafee
+      ? ["Gerador / DAFEE", "Gerador: " + v(c.gerador) + " · DAFEE: " + v(c.dafee)]
+      : ["Gerador", v(c.gerador)]);
+    rows.push(p.hall
+      ? ["Tomadas Hall / Implantação", "Hall: " + v(c.tomadasHall) + " · Implantação: " + v(c.tomadasImplantacao)]
+      : ["Tomadas da implantação", v(c.tomadasImplantacao)]);
+    if (p.garagem) {
+      rows.push(["Garagem · acionamento", c.garagemAcionamento === "Outro" ? v(c.garagemOutro) : v(c.garagemAcionamento)]);
+    }
+    if (p.guarita) {
+      rows.push(["Portaria / portões", v(c.portariaTipo) + " · Portões: " + v(c.portoesAcionamento)]);
+    }
+    if (p.portariaResidencial) {
+      rows.push(["Portaria · facial / biometria", "Facial: " + v(c.portariaFacial) + " · Biometria: " + v(c.portariaBiometria)]);
+    }
+    if (p.acessoComercial) {
+      rows.push(["Controle de acesso / estacionamento", v(c.controleAcesso) + " · Cancela: " + v(c.estacionamentoCancela)]);
+    }
+    rows.push(["SPDA / Fotovoltaico", v(c.spdaAterramento) + " · FV: " + v(c.fotovoltaico)]);
+    return rows;
+  }
+
   function esc(val) {
     return String(val == null ? "" : val)
       .replace(/&/g, "&amp;")
@@ -387,6 +432,8 @@
     TIPOS_CONSTRUCAO: TIPOS_CONSTRUCAO,
     porteFields: porteFields,
     porteResumo: porteResumo,
+    areaComumPerfil: areaComumPerfil,
+    areaComumResumo: areaComumResumo,
     formatDate: formatDate,
     encodeKeyPayload: encodeKeyPayload,
     decodeKeyPayload: decodeKeyPayload,

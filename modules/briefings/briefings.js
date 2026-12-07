@@ -301,8 +301,11 @@
       '<div class="summary-block">' +
       '<h3 class="summary-title" style="margin-bottom:10px">04 · Área Comum e Sistemas</h3>' +
       '<div class="summary-grid">' +
-      '<div class="summary-item"><span class="summary-k">Medição / Gerador</span><span class="summary-v">' + esc("Bus-Way: " + (c.medicaoBusway || "—") + " · Gerador: " + (c.gerador || "—") + " · DAFEE: " + (c.dafee || "—")) + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Tomadas / SPDA / FV</span><span class="summary-v">' + esc("Hall: " + (c.tomadasHall || "—") + " · Implant.: " + (c.tomadasImplantacao || "—") + " · FV: " + (c.fotovoltaico || "—")) + "</span></div>" +
+      S.areaComumResumo(o, c)
+        .map(function (r) {
+          return '<div class="summary-item"><span class="summary-k">' + esc(r[0]) + '</span><span class="summary-v">' + esc(r[1]) + "</span></div>";
+        })
+        .join("") +
       "</div>" +
       (commonChips ? '<div class="summary-chips" style="margin-top:10px">' + commonChips + "</div>" : "") +
       (sub.observacoesFinais ? '<div class="disclosure" style="margin-top:14px"><strong>Observações finais:</strong> ' + esc(sub.observacoesFinais) + "</div>" : "") +

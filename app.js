@@ -243,6 +243,10 @@
         },
         portariaFacial: "Não",
         portariaBiometria: "Não",
+        portariaTipo: "Guarita com porteiro",
+        portoesAcionamento: "Motor com controle / tag",
+        controleAcesso: "Não",
+        estacionamentoCancela: "Não",
         spdaAterramento: "Ferragens da fundação",
         spdaDescidas: "Ferro embutido na estrutura",
         fotovoltaico: "Não"
@@ -1004,6 +1008,7 @@
 
   function renderStep4() {
     const c = state.comum;
+    const perfil = S.areaComumPerfil(state.obra);
     const activeCommon = COMMON_EQUIPMENT_CATALOG.filter(function (item) {
       return c.equipments[item.id] && c.equipments[item.id].enabled;
     }).length;
@@ -1056,14 +1061,16 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Gerador e Elevadores</h2>' +
+      '<h2 class="section-heading">' + (perfil.dafee ? "Gerador e Elevadores" : "Gerador") + "</h2>" +
       '<div class="field-grid">' +
       '<div class="field"><span class="field-label">Haverá grupo gerador?</span>' +
       renderSegmented(["Não", "Sim"], c.gerador, "comum.gerador", true) +
       "</div>" +
-      '<div class="field"><span class="field-label">Sistema DAFEE nos elevadores?</span>' +
-      renderSegmented(["Não", "Sim"], c.dafee, "comum.dafee", true) +
-      "</div>" +
+      (perfil.dafee
+        ? '<div class="field"><span class="field-label">Sistema DAFEE nos elevadores?</span>' +
+          renderSegmented(["Não", "Sim"], c.dafee, "comum.dafee", true) +
+          "</div>"
+        : "") +
       (c.gerador === "Sim"
         ? '<div class="field field-full disclosure">' +
           '<div class="field"><label for="fGerLoc">Localização prevista do gerador</label><input id="fGerLoc" class="input" type="text" placeholder="Ex.: Subsolo 1, área técnica externa" value="' +
@@ -1077,28 +1084,54 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Tomadas, Garagem e Portaria</h2>' +
+      '<h2 class="section-heading">' +
+      (perfil.casas ? "Tomadas, Portaria e Portões" : perfil.comercial ? "Tomadas, Garagem e Acessos" : "Tomadas, Garagem e Portaria") +
+      "</h2>" +
       '<div class="field-grid">' +
-      '<div class="field"><span class="field-label">Tomadas do hall dos andares</span>' +
-      renderSegmented(["127 V", "220 V", "As duas"], c.tomadasHall, "comum.tomadasHall", true) +
-      "</div>" +
-      '<div class="field"><span class="field-label">Tomadas da implantação</span>' +
+      (perfil.hall
+        ? '<div class="field"><span class="field-label">' + (perfil.comercial ? "Tomadas dos halls e corredores" : "Tomadas do hall dos andares") + "</span>" +
+          renderSegmented(["127 V", "220 V", "As duas"], c.tomadasHall, "comum.tomadasHall", true) +
+          "</div>"
+        : "") +
+      '<div class="field' + (perfil.hall ? "" : " field-full") + '"><span class="field-label">Tomadas da implantação</span>' +
       renderSegmented(["127 V", "220 V", "As duas"], c.tomadasImplantacao, "comum.tomadasImplantacao", true) +
       "</div>" +
-      '<div class="field field-full"><span class="field-label">Garagem coberta — acionamento das luminárias</span>' +
-      renderSegmented(["Sensor de presença", "Botoeira no quadro", "Outro"], c.garagemAcionamento, "comum.garagemAcionamento", true) +
-      (c.garagemAcionamento === "Outro"
-        ? '<input class="input" style="margin-top:8px" type="text" placeholder="Descreva a forma de acionamento" value="' +
-          esc(c.garagemOutro) +
-          '" data-bind="comum.garagemOutro" />'
+      (perfil.garagem
+        ? '<div class="field field-full"><span class="field-label">' +
+          (perfil.casas ? "Edifício garagem — acionamento das luminárias" : "Garagem coberta — acionamento das luminárias") +
+          "</span>" +
+          renderSegmented(["Sensor de presença", "Botoeira no quadro", "Outro"], c.garagemAcionamento, "comum.garagemAcionamento", true) +
+          (c.garagemAcionamento === "Outro"
+            ? '<input class="input" style="margin-top:8px" type="text" placeholder="Descreva a forma de acionamento" value="' +
+              esc(c.garagemOutro) +
+              '" data-bind="comum.garagemOutro" />'
+            : "") +
+          "</div>"
         : "") +
-      "</div>" +
-      '<div class="field"><span class="field-label">Portaria · Reconhecimento facial</span>' +
-      renderSegmented(["Não", "Sim"], c.portariaFacial, "comum.portariaFacial", true) +
-      "</div>" +
-      '<div class="field"><span class="field-label">Portaria · Biometria</span>' +
-      renderSegmented(["Não", "Sim"], c.portariaBiometria, "comum.portariaBiometria", true) +
-      "</div>" +
+      (perfil.guarita
+        ? '<div class="field field-full"><span class="field-label">Portaria / guarita</span>' +
+          renderSegmented(["Guarita com porteiro", "Portaria remota", "Sem portaria"], c.portariaTipo, "comum.portariaTipo", true) +
+          "</div>" +
+          '<div class="field field-full"><span class="field-label">Acionamento dos portões</span>' +
+          renderSegmented(["Motor com controle / tag", "Manual"], c.portoesAcionamento, "comum.portoesAcionamento", true) +
+          "</div>"
+        : "") +
+      (perfil.portariaResidencial
+        ? '<div class="field"><span class="field-label">Portaria · Reconhecimento facial</span>' +
+          renderSegmented(["Não", "Sim"], c.portariaFacial, "comum.portariaFacial", true) +
+          "</div>" +
+          '<div class="field"><span class="field-label">Portaria · Biometria</span>' +
+          renderSegmented(["Não", "Sim"], c.portariaBiometria, "comum.portariaBiometria", true) +
+          "</div>"
+        : "") +
+      (perfil.acessoComercial
+        ? '<div class="field field-full"><span class="field-label">Controle de acesso</span>' +
+          renderSegmented(["Não", "Catracas", "Leitor nas portas"], c.controleAcesso, "comum.controleAcesso", true) +
+          "</div>" +
+          '<div class="field field-full"><span class="field-label">Estacionamento com cancela automática?</span>' +
+          renderSegmented(["Não", "Sim"], c.estacionamentoCancela, "comum.estacionamentoCancela", true) +
+          "</div>"
+        : "") +
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
@@ -1273,10 +1306,11 @@
       '<div class="summary-block">' +
       '<div class="summary-head"><h2 class="summary-title">04 · Área Comum e Sistemas</h2><button type="button" class="btn-edit-link" data-jump="3">Editar</button></div>' +
       '<div class="summary-grid">' +
-      '<div class="summary-item"><span class="summary-k">Medição Bus-Way / Gás</span><span class="summary-v">' + esc("Bus-Way: " + c.medicaoBusway + " · Gás/Água: " + c.medicaoGas) + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Gerador / DAFEE</span><span class="summary-v">' + esc("Gerador: " + c.gerador + " · DAFEE: " + c.dafee) + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Tomadas Hall / Implantação</span><span class="summary-v">' + esc("Hall: " + c.tomadasHall + " · Implantação: " + c.tomadasImplantacao) + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">SPDA / Fotovoltaico</span><span class="summary-v">' + esc(c.spdaAterramento + " · FV: " + c.fotovoltaico) + "</span></div>" +
+      S.areaComumResumo(o, c)
+        .map(function (r) {
+          return '<div class="summary-item"><span class="summary-k">' + esc(r[0]) + '</span><span class="summary-v">' + esc(r[1]) + "</span></div>";
+        })
+        .join("") +
       "</div>" +
       (commonList.length
         ? '<div class="summary-chips" style="margin-top:12px">' +
