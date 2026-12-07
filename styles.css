@@ -2530,3 +2530,20 @@ a.module-card:hover .module-go {
   border-bottom: 2px solid #FFFFFF;
   transform: translateY(-1px) rotate(45deg);
 }
+
+/* Seletores dentro de um cartão marcado: trilho branco e opção ativa em destaque */
+.feature-body .segmented {
+  background: var(--canvas);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+}
+
+.feature-body .segmented button:hover:not(.active) {
+  color: var(--ink);
+  background: var(--surface-soft);
+}
+
+.feature-body .segmented button.active {
+  background: var(--brand-teal);
+  color: #FFFFFF;
+  box-shadow: none;
+}
