@@ -316,10 +316,11 @@
     const v = state.voltagem;
     const sug = sugestaoTensao();
     if (!sug) return null;
-    if (sug.tensao && (!v.cidadeTensao || v.cidadeTensaoOrigem === "sugestao")) {
+    // Tensão conhecida pela cidade/estado: fica definida, o cliente não troca.
+    if (sug.tensao) {
       v.cidadeTensao = sug.tensao;
       v.cidadeTensaoOrigem = "sugestao";
-    } else if (!sug.tensao && v.cidadeTensaoOrigem === "sugestao") {
+    } else if (v.cidadeTensaoOrigem === "sugestao") {
       v.cidadeTensao = "";
     }
     if (sug.distribuidora && (!v.concessionaria || v.concessionariaOrigem === "sugestao")) {
@@ -1019,6 +1020,23 @@
     return state.obra.arquitetura;
   }
 
+  const TENSAO_DESC = {
+    "127 / 220 V": "Padrão bifásico/trifásico comum (ex.: SP, RJ, MG)",
+    "220 / 380 V": "Rede com 220 V entre fase e neutro"
+  };
+
+  // Tensão já conhecida: mostra fixa, sem opção de troca.
+  function renderTensaoDefinida(sug) {
+    return (
+      '<div class="tensao-definida">' +
+      '<span class="tensao-sugestao-kicker">Definida pela cidade · ' + esc(sug.cidade + " / " + sug.uf) + (sug.nivel === "estado" ? " (padrão do estado)" : "") + "</span>" +
+      '<strong class="tensao-definida-valor">' + esc(sug.tensao) + "</strong>" +
+      '<span class="choice-desc">' + esc(TENSAO_DESC[sug.tensao] || "") + "</span>" +
+      (sug.nota ? '<span class="tensao-sugestao-nota">' + esc(sug.nota) + "</span>" : "") +
+      "</div>"
+    );
+  }
+
   function renderSugestaoTensao(sug) {
     if (!String(state.obra.cidadeUf || "").trim()) {
       return '<p class="tensao-sugestao is-vazia">Preencha a cidade na Etapa 1 para sugerirmos a tensão e a concessionária.</p>';
@@ -1050,16 +1068,18 @@
       '<section class="form-section">' +
       '<h2 class="section-heading">Tensão principal da cidade</h2>' +
       '<p class="section-desc">Qual é a tensão padrão fornecida pela concessionária local?</p>' +
-      renderSugestaoTensao(sug) +
-      renderChoiceCards(
-        [
-          { value: "127 / 220 V", label: "127 / 220 V", desc: "Padrão bifásico/trifásico comum (ex.: SP, RJ, MG)" },
-          { value: "220 / 380 V", label: "220 / 380 V", desc: "Rede com 220 V entre fase e neutro" }
-        ],
-        v.cidadeTensao,
-        "voltagem.cidadeTensao",
-        "choice-grid two-col"
-      ) +
+      (sug && sug.tensao
+        ? renderTensaoDefinida(sug)
+        : renderSugestaoTensao(sug) +
+          renderChoiceCards(
+            [
+              { value: "127 / 220 V", label: "127 / 220 V", desc: TENSAO_DESC["127 / 220 V"] },
+              { value: "220 / 380 V", label: "220 / 380 V", desc: TENSAO_DESC["220 / 380 V"] }
+            ],
+            v.cidadeTensao,
+            "voltagem.cidadeTensao",
+            "choice-grid two-col"
+          )) +
       '<div class="field" style="margin-top:16px"><label for="fConc">Concessionária de energia</label>' +
       '<input id="fConc" class="input" type="text" list="fConcLista" placeholder="Ex.: CPFL Paulista" value="' + esc(v.concessionaria) + '" data-bind="voltagem.concessionaria" />' +
       (sug && sug.distribuidorasDoEstado && sug.distribuidorasDoEstado.length > 1
@@ -2279,6 +2299,10 @@
   }
 
   function render() {
+    // Mantém a tensão da cidade em dia com a cidade da Etapa 1 (revisão e envio incluídos).
+    const antes = state.voltagem.cidadeTensao + "|" + state.voltagem.concessionaria;
+    aplicarSugestaoTensao();
+    if (state.voltagem.cidadeTensao + "|" + state.voltagem.concessionaria !== antes) persist(true);
     renderHeader();
     if (state.screen === "welcome") {
       mount.innerHTML = renderWelcome();
