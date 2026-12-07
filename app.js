@@ -1805,7 +1805,6 @@
     const btn = e.target.closest("[data-step-pill]");
     if (!btn) return;
     const target = Number(btn.dataset.stepPill);
-    if (target > 0 && !requireStep1()) return;
     state.screen = "form";
     state.step = target;
     persist(true);
