@@ -149,6 +149,8 @@
       }
     } else if (tipo === "Comercial") {
       list = [
+        // Logo abaixo do endereço: diz se as instalações do comercial são separadas.
+        { key: "matricula", label: "Matrícula do terreno", hint: "define se as instalações ficam separadas", type: "seg", options: ["Matrícula separada", "Mesma do condomínio"], full: true },
         { key: "usoComercial", label: "Uso comercial", type: "dd", options: ["Lojas", "Escritórios", "Galpão", "Centro comercial"], placeholder: "Selecione o uso", full: true },
         num("numTorres", "Número de blocos", { placeholder: "Ex.: 1" }),
         num("numPavimentos", "Pavimentos por bloco", { placeholder: "Ex.: 4" }),

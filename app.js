@@ -207,6 +207,7 @@
         iluminacaoViario: "",
         edificioGaragem: "",
         vagasGaragem: "",
+        matricula: "",
         elevadoresZoneados: "",
         zoneamentoElevadores: "",
         pavEdificioGaragem: "",
