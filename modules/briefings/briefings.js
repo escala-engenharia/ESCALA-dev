@@ -271,7 +271,7 @@
         .join("");
     }
     const commonChips = equipChips(c.equipments);
-    const anexos = o.anexos === "Sim" && Array.isArray(c.anexosLista) ? c.anexosLista : [];
+    const anexos = Array.isArray(c.anexosLista) ? c.anexosLista : [];
     function areaBlock(title, chips) {
       return (
         '<div style="margin-top:12px"><div class="summary-v" style="font-weight:600;margin-bottom:6px">' + esc(title) + "</div>" +

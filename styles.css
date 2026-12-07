@@ -2547,3 +2547,11 @@ a.module-card:hover .module-go {
   color: #FFFFFF;
   box-shadow: none;
 }
+
+.feature-card.is-open:hover {
+  border-color: var(--hairline);
+}
+
+.feature-card.is-open .feature-head {
+  cursor: default;
+}

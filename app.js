@@ -208,7 +208,7 @@
         pavEdificioGaragem: "",
         anexos: "",
         anexosDescricao: "",
-        faseado: "Não",
+        faseado: "",
         fasesDetalhes: "",
         kmz: null
       },
@@ -282,9 +282,18 @@
   }
 
   let state = loadState();
+  // Projeto faseado: 1 fase, 2 fases ou 3 fases ou mais (antes era Sim/Não).
+  const OPCOES_FASES = ["1 fase", "2 fases", "3 fases ou mais"];
+  function temFases(v) {
+    return v === "2 fases" || v === "3 fases ou mais";
+  }
+  if (state.obra.faseado === "Não") state.obra.faseado = "1 fase";
+  if (state.obra.faseado === "Sim") state.obra.faseado = "";
+
   // Valores antigos da iluminação do viário.
   if (/condom/i.test(state.obra.iluminacaoViario || "")) state.obra.iluminacaoViario = "Ornamental";
   if (/prefeitura/i.test(state.obra.iluminacaoViario || "")) state.obra.iluminacaoViario = "Pública";
+  prepararAnexos();
   state.obra.tipoConstrucao = S.normalizaTipo(state.obra.tipoConstrucao);
 
   function closeAllDropdowns(except) {
@@ -326,7 +335,8 @@
       if (f.type === "toggle") return;
       checks.push(["fp_" + f.key, o[f.key]]);
     });
-    if (o.faseado === "Sim") checks.push(["fFases", o.fasesDetalhes]);
+    checks.push(["fp_faseado", OPCOES_FASES.indexOf(o.faseado) !== -1 ? "ok" : ""]);
+    if (temFases(o.faseado)) checks.push(["fFases", o.fasesDetalhes]);
     checks.push(["kmzDropzone", o.kmz ? "ok" : ""]);
     return checks
       .filter(function (c) { return !String(c[1] || "").trim(); })
@@ -377,9 +387,7 @@
   let showStep4Errors = false;
 
   function step4Missing() {
-    if (state.obra.anexos !== "Sim") return [];
     const lista = Array.isArray(state.comum.anexosLista) ? state.comum.anexosLista : [];
-    if (!lista.length) return ["anx0Nome"];
     return lista
       .map(function (a, i) { return String(a.nome || "").trim() ? null : "anx" + i + "Nome"; })
       .filter(Boolean);
@@ -584,7 +592,7 @@
   // Campos de porte (sem as características, que ficam nos cartões).
   function renderPorteFields(o) {
     const fields = S.porteFields(o).filter(function (f) {
-      return f.type !== "toggle" && !f.child;
+      return f.type !== "toggle" && f.type !== "cardseg" && !f.child;
     });
     if (!fields.length) {
       return '<div class="field field-full"><p class="field-note">Escolha o tipo de construção para ver os campos de porte da obra.</p></div>';
@@ -596,26 +604,17 @@
       .join("");
   }
 
-  // Características do empreendimento: cada cartão se marca e, marcado, mostra os campos dele.
+  // Características do empreendimento. Dois tipos de cartão:
+  // "toggle" se marca e, marcado, abre os campos dele; "cardseg" fica sempre aberto com um seletor.
   function renderCaracteristicas(o) {
     const all = S.porteFields(o);
-    const toggles = all.filter(function (f) {
-      return f.type === "toggle";
+    const cards = all.filter(function (f) {
+      return f.type === "toggle" || f.type === "cardseg";
     });
-    if (!toggles.length) return "";
-    toggles.push({ key: "faseado", label: "Projeto faseado", desc: "Entregas em fases ou etapas", on: "Sim", off: "Não" });
+    if (!cards.length) return "";
+    cards.push({ key: "faseado", label: "Projeto faseado", desc: "Em quantas fases a obra será entregue", type: "cardseg", options: OPCOES_FASES });
 
-    function body(f) {
-      if (f.key === "anexos") {
-        return '<p class="field-note">Os anexos são cadastrados na Etapa 4, cada um com seus equipamentos.</p>';
-      }
-      if (f.key === "faseado") {
-        return (
-          '<div class="field field-full"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
-          esc(o.fasesDetalhes) +
-          "</textarea></div>"
-        );
-      }
+    function filhos(f) {
       return all
         .filter(function (c) {
           return c.parent === f.key;
@@ -626,20 +625,42 @@
         .join("");
     }
 
+    function head(f, check) {
+      return (
+        '<span class="choice-body"><span class="choice-title">' + esc(f.label) + "</span>" +
+        '<span class="choice-desc">' + esc(f.desc) + "</span></span>" +
+        (check ? '<span class="choice-radio choice-check" aria-hidden="true"></span>' : "")
+      );
+    }
+
     return (
-      '<div class="field field-full"><span class="field-label">Características do empreendimento <span class="field-hint field-hint-end">marque o que houver</span></span>' +
+      '<div class="field field-full"><span class="field-label">Características do empreendimento</span>' +
       '<div class="feature-list">' +
-      toggles
+      cards
         .map(function (f) {
+          if (f.type === "cardseg") {
+            const val = o[f.key] == null ? "" : o[f.key];
+            return (
+              '<div class="feature-card is-open">' +
+              '<div class="feature-head">' + head(f, false) + "</div>" +
+              '<div class="feature-body">' +
+              '<div id="fp_' + esc(f.key) + '" class="seg-wrap">' + renderSegmented(f.options, val, "obra." + f.key, true) + "</div>" +
+              (f.key === "faseado" && temFases(val)
+                ? '<div class="field field-full"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
+                  esc(o.fasesDetalhes) +
+                  "</textarea></div>"
+                : "") +
+              "</div>" +
+              "</div>"
+            );
+          }
           const on = o[f.key] === f.on;
-          const inner = on ? body(f) : "";
+          const inner = on ? filhos(f) : "";
           return (
             '<div class="feature-card' + (on ? " selected" : "") + '">' +
             '<button type="button" class="feature-head" aria-pressed="' + (on ? "true" : "false") + '"' +
             ' data-toggle="obra.' + esc(f.key) + '" data-on="' + esc(f.on) + '" data-off="' + esc(f.off) + '">' +
-            '<span class="choice-body"><span class="choice-title">' + esc(f.label) + "</span>" +
-            '<span class="choice-desc">' + esc(f.desc) + "</span></span>" +
-            '<span class="choice-radio choice-check" aria-hidden="true"></span>' +
+            head(f, true) +
             "</button>" +
             (inner ? '<div class="feature-body">' + inner + "</div>" : "") +
             "</div>"
@@ -1122,18 +1143,19 @@
   }
 
   function temAnexos() {
-    return state.obra.anexos === "Sim";
+    return Array.isArray(state.comum.anexosLista) && state.comum.anexosLista.length > 0;
   }
 
   function prepararAnexos() {
     const c = state.comum;
     if (!Array.isArray(c.anexosLista)) c.anexosLista = [];
-    if (temAnexos() && !c.anexosLista.length) {
+    // Rascunhos antigos marcavam anexos na Etapa 1: vira o primeiro anexo, uma vez só.
+    if (state.obra.anexos === "Sim" && !c.anexosLista.length) {
       const a = novoAnexo();
-      // Rascunhos antigos tinham só um texto "Quais anexos?" na Etapa 1.
       if (String(state.obra.anexosDescricao || "").trim()) a.dentro = state.obra.anexosDescricao;
       c.anexosLista.push(a);
     }
+    state.obra.anexos = "";
     c.anexosLista.forEach(function (a) {
       if (!a.equipments) a.equipments = {};
       if (!a.sistemas) a.sistemas = novoSistemasComum();
@@ -1177,8 +1199,8 @@
       return alvo.equipments[item.id] && alvo.equipments[item.id].enabled;
     }).length;
 
-    const tabs = anexos
-      ? '<div class="type-bar">' +
+    const tabs =
+      '<div class="type-bar">' +
         '<div class="type-tabs">' +
         '<button type="button" class="type-tab' + (idx === 0 ? " active" : "") + '" data-area-tab="0">Áreas comuns</button>' +
         lista
@@ -1188,13 +1210,12 @@
           .join("") +
         "</div>" +
         '<div style="display:flex;gap:8px;align-items:center">' +
-        (anexo && lista.length > 1
+        (anexo
           ? '<button type="button" class="btn-link-danger" data-anexo-remove="' + (idx - 1) + '">Excluir ' + esc(nomeAnexo(anexo, idx - 1)) + "</button>"
           : "") +
         '<button type="button" class="btn-secondary-sm" id="btnAddAnexo">+ Adicionar anexo</button>' +
         "</div>" +
-        "</div>"
-      : "";
+        "</div>";
 
     const intro = anexo
       ? '<section class="form-section" style="border-top:0;padding-top:0;margin-top:0">' +
@@ -1203,13 +1224,13 @@
         "</section>"
       : anexos
       ? '<p class="section-desc area-note">Equipamentos e pontos das áreas comuns fora dos anexos: térreo, lazer das torres, praças e playground. Cada anexo tem a sua aba.</p>'
-      : "";
+      : '<p class="section-desc area-note">Tem clube, guarita, área técnica ou outro prédio de apoio? Use “+ Adicionar anexo” para cadastrar cada um com seus equipamentos.</p>';
 
     const onde = anexo ? nomeAnexo(anexo, idx - 1) : "Área Comum";
     return (
       tabs +
       intro +
-      '<section class="form-section"' + (anexo || anexos ? "" : ' style="border-top:0;padding-top:0;margin-top:0"') + ">" +
+      '<section class="form-section">' +
       '<h2 class="section-heading">Equipamentos · ' + esc(onde) + "</h2>" +
       '<div class="equip-toolbar">' +
       '<span class="equip-count">' + ativos + " selecionado(s) de " + COMMON_EQUIPMENT_CATALOG.length + "</span>" +
@@ -1242,9 +1263,7 @@
       '<span class="eyebrow">Etapa 04 de 05 · Área Comum e Sistemas</span>' +
       '<h1 class="step-title">Infraestrutura das áreas comuns.</h1>' +
       '<p class="step-subtitle">' +
-      (temAnexos()
-        ? "Preencha as áreas comuns e cada anexo em sua aba. A infraestrutura geral, abaixo, vale para o empreendimento todo."
-        : "Equipamentos de lazer, medição, gerador, tomadas de uso comum, segurança, SPDA e energia limpa.") +
+      "Preencha as áreas comuns e, se houver, cada anexo em sua aba. A infraestrutura geral, abaixo, vale para o empreendimento todo." +
       "</p>" +
       "</div>" +
       renderAreaAtiva() +
@@ -1441,7 +1460,7 @@
     const v = state.voltagem;
     const c = state.comum;
     const commonList = summarizeEquipments(COMMON_EQUIPMENT_CATALOG, c.equipments);
-    const anexosRev = temAnexos() ? c.anexosLista || [] : [];
+    const anexosRev = c.anexosLista || [];
     function chipsRev(list) {
       return list.length
         ? '<div class="summary-chips">' +
@@ -1477,7 +1496,7 @@
         })
         .join("") +
       '<div class="summary-item full"><span class="summary-k">Endereço</span><span class="summary-v">' + esc(o.endereco || "Não informado") + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Projeto faseado</span><span class="summary-v">' + esc(o.faseado + (o.faseado === "Sim" && o.fasesDetalhes ? " — " + o.fasesDetalhes : "")) + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Projeto faseado</span><span class="summary-v">' + esc((o.faseado || "Não informado") + (temFases(o.faseado) && o.fasesDetalhes ? " — " + o.fasesDetalhes : "")) + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Arquivo KMZ / KML</span><span class="summary-v">' + esc(o.kmz ? o.kmz.name + " (" + formatBytes(o.kmz.size) + ")" : "Não anexado") + "</span></div>" +
       "</div>" +
       "</div>" +
@@ -2071,7 +2090,7 @@
           });
           return Object.assign({}, u, { equipments: equipments });
         }),
-        areaComum: Object.assign({}, state.comum, { anexosLista: temAnexos() ? state.comum.anexosLista : [] }),
+        areaComum: state.comum,
         observacoesFinais: state.observacoesFinais
       };
     }

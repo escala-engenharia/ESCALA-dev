@@ -166,11 +166,10 @@
         { key: "iluminacaoViario", label: "Iluminação do viário", type: "seg", options: ["Ornamental", "Pública"], full: true }
       ]),
       tipo === "Condomínio de Casas"
-        ? toggle("vagasGaragem", "Vagas coletivas", "Estacionamento comum, fora das casas", [], "Coletivas", "Particulares")
+        ? { key: "vagasGaragem", label: "Vagas", desc: "Vagas de garagem das casas", type: "cardseg", options: ["Coletivas", "Particulares"] }
         : toggle("edificioGaragem", "Edifício garagem", "Prédio separado só para vagas", [
             num("pavEdificioGaragem", "Pavimentos do edifício garagem", { placeholder: "Ex.: 3" })
-          ]),
-      toggle("anexos", "Anexos", "Clube, guarita, área técnica, quiosques")
+          ])
     );
 
     // Resolve os campos condicionais (só aparecem com "Sim").
@@ -232,10 +231,10 @@
   function anexosResumo(obra, comum) {
     const o = obra || {};
     const c = comum || {};
-    if (o.anexos !== "Sim") return [];
     const lista = Array.isArray(c.anexosLista) ? c.anexosLista : [];
     if (!lista.length) {
-      return [["Anexos", String(o.anexosDescricao || "").trim() || "Não detalhados"]];
+      // Briefings antigos: só um texto na Etapa 1.
+      return o.anexos === "Sim" ? [["Anexos", String(o.anexosDescricao || "").trim() || "Não detalhados"]] : [];
     }
     return lista.map(function (a, i) {
       const nome = String(a.nome || "").trim() || "Anexo " + (i + 1);
