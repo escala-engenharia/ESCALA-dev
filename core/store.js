@@ -103,7 +103,16 @@
 
   // Campos de porte da Etapa 1 conforme o tipo de construção.
   // Uma única definição usada pelo formulário, pela validação, pela revisão e pelo painel.
-  const TIPOS_CONSTRUCAO = ["Condomínio de casas", "Condomínio de prédios", "Misto (residencial + comercial)", "Comercial"];
+  const TIPOS_CONSTRUCAO = ["Condomínio de Casas", "Condomínio de Prédios", "Misto (Residencial + Comercial)", "Comercial"];
+
+  // Rascunhos e briefings antigos gravaram o tipo em minúsculas.
+  function normalizaTipo(tipo) {
+    const t = String(tipo || "");
+    for (let i = 0; i < TIPOS_CONSTRUCAO.length; i++) {
+      if (TIPOS_CONSTRUCAO[i].toLowerCase() === t.toLowerCase()) return TIPOS_CONSTRUCAO[i];
+    }
+    return t;
+  }
 
   function num(key, label, opts) {
     return Object.assign({ key: key, label: label, type: "number", min: 1 }, opts || {});
@@ -115,23 +124,23 @@
 
   function porteFields(obra) {
     const o = obra || {};
-    const tipo = o.tipoConstrucao;
+    const tipo = normalizaTipo(o.tipoConstrucao);
     let list = [];
 
-    if (tipo === "Condomínio de casas") {
+    if (tipo === "Condomínio de Casas") {
       list = [
         num("numLotes", "Número de lotes", { placeholder: "Ex.: 120" }),
         num("numCasas", "Número de casas", { hint: "construídas pela construtora", placeholder: "Ex.: 80", min: 0 }),
         { key: "pavimentosCasa", label: "Pavimentos por casa", type: "dd", options: ["Térrea", "Sobrado", "3 pavimentos"], placeholder: "Selecione", full: true }
       ];
-    } else if (tipo === "Condomínio de prédios" || tipo === "Misto (residencial + comercial)") {
+    } else if (tipo === "Condomínio de Prédios" || tipo === "Misto (Residencial + Comercial)") {
       list = [
         num("numTorres", "Número de torres", { placeholder: "Ex.: 2" }),
         num("numPavimentos", "Pavimentos por torre", { placeholder: "Ex.: 18" }),
         num("numSubsolos", "Subsolos de garagem", { placeholder: "Ex.: 1", min: 0 }),
         num("elevadoresPorTorre", "Elevadores por torre", { placeholder: "Ex.: 2", min: 0 })
       ];
-      if (tipo === "Misto (residencial + comercial)") {
+      if (tipo === "Misto (Residencial + Comercial)") {
         list.push(
           num("pavimentosComerciais", "Pavimentos comerciais", { hint: "ex.: térreo + 1", placeholder: "Ex.: 2" }),
           num("numLojas", "Número de lojas / salas", { placeholder: "Ex.: 12" })
@@ -190,8 +199,9 @@
   // Etapa 4: o que aparece na área comum conforme o tipo de construção.
   function areaComumPerfil(obra) {
     const o = obra || {};
-    const casas = o.tipoConstrucao === "Condomínio de casas";
-    const comercial = o.tipoConstrucao === "Comercial";
+    const tipo = normalizaTipo(o.tipoConstrucao);
+    const casas = tipo === "Condomínio de Casas";
+    const comercial = tipo === "Comercial";
     const semElevador = casas || String(o.elevadoresPorTorre == null ? "" : o.elevadoresPorTorre).trim() === "0";
     return {
       casas: casas,
@@ -455,6 +465,7 @@
     KEYS: KEYS,
     esc: esc,
     TIPOS_CONSTRUCAO: TIPOS_CONSTRUCAO,
+    normalizaTipo: normalizaTipo,
     porteFields: porteFields,
     porteResumo: porteResumo,
     areaComumPerfil: areaComumPerfil,

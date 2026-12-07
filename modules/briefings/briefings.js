@@ -295,7 +295,7 @@
       '<h3 class="summary-title" style="margin-bottom:10px">01 · Obra e Localização</h3>' +
       '<div class="summary-grid">' +
       '<div class="summary-item"><span class="summary-k">Construtora</span><span class="summary-v">' + esc(o.proprietario || "—") + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Tipo de construção</span><span class="summary-v">' + esc(o.tipoConstrucao || "—") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Tipo de construção</span><span class="summary-v">' + esc(S.normalizaTipo(o.tipoConstrucao) || "—") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Padrão / Resp.</span><span class="summary-v">' + esc([o.padrao, o.responsavel].filter(Boolean).join(" · ") || "—") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Contato / E-mail</span><span class="summary-v">' + esc([o.responsavelTelefone, o.responsavelEmail].filter(Boolean).join(" · ") || "—") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Cidade / CEP</span><span class="summary-v">' + esc([o.cidadeUf, o.cep].filter(Boolean).join(" · ") || "—") + "</span></div>" +

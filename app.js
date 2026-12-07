@@ -124,9 +124,9 @@
   const KIND_LOJA = "Loja / Sala";
 
   function unitKindsForTipo(tipo) {
-    if (tipo === "Condomínio de casas") return ["Casa"];
-    if (tipo === "Condomínio de prédios") return ["Apartamento"];
-    if (tipo === "Misto (residencial + comercial)") return ["Apartamento", KIND_LOJA];
+    if (tipo === "Condomínio de Casas") return ["Casa"];
+    if (tipo === "Condomínio de Prédios") return ["Apartamento"];
+    if (tipo === "Misto (Residencial + Comercial)") return ["Apartamento", KIND_LOJA];
     if (tipo === "Comercial") return [KIND_LOJA];
     return ["Apartamento", "Casa"];
   }
@@ -143,9 +143,9 @@
   }
 
   function step3Texts(tipo) {
-    if (tipo === "Condomínio de casas") return { title: "Configure as casas.", label: "Casas", vdi: "na casa" };
-    if (tipo === "Condomínio de prédios") return { title: "Configure os apartamentos.", label: "Apartamentos", vdi: "no apartamento" };
-    if (tipo === "Misto (residencial + comercial)") return { title: "Configure os apartamentos e as lojas.", label: "Apartamentos e lojas", vdi: "na unidade" };
+    if (tipo === "Condomínio de Casas") return { title: "Configure as casas.", label: "Casas", vdi: "na casa" };
+    if (tipo === "Condomínio de Prédios") return { title: "Configure os apartamentos.", label: "Apartamentos", vdi: "no apartamento" };
+    if (tipo === "Misto (Residencial + Comercial)") return { title: "Configure os apartamentos e as lojas.", label: "Apartamentos e lojas", vdi: "na unidade" };
     if (tipo === "Comercial") return { title: "Configure as lojas e salas.", label: "Lojas e salas", vdi: "na loja / sala" };
     return { title: "Configure os apartamentos ou casas.", label: "Unidades", vdi: "na unidade" };
   }
@@ -281,6 +281,7 @@
   }
 
   let state = loadState();
+  state.obra.tipoConstrucao = S.normalizaTipo(state.obra.tipoConstrucao);
 
   function closeAllDropdowns(except) {
     document.querySelectorAll(".dd.is-open").forEach(function (dd) {
@@ -814,7 +815,7 @@
       '<div class="field field-full"><span class="field-label" id="fTipoLabel">Tipo de construção</span>' +
       renderDropdown(
         "fTipo",
-        ["Condomínio de casas", "Condomínio de prédios", "Misto (residencial + comercial)", "Comercial"],
+        S.TIPOS_CONSTRUCAO,
         o.tipoConstrucao,
         "obra.tipoConstrucao",
         "Selecione o tipo de construção",
