@@ -790,12 +790,12 @@
       renderPorteFields(o) +
       '<div class="field"><span class="field-label">O projeto será faseado?</span>' +
       renderSegmented(["Não", "Sim"], o.faseado, "obra.faseado", false) +
-      (o.faseado === "Sim"
-        ? '<div class="disclosure"><div class="field"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
-          esc(o.fasesDetalhes) +
-          "</textarea></div></div>"
-        : "") +
       "</div>" +
+      (o.faseado === "Sim"
+        ? '<div class="field field-full field-child"><label for="fFases">Descreva o faseamento previsto</label><textarea id="fFases" class="textarea" placeholder="Ex.: Fase 1 entrega Torre A e portaria; Fase 2 entrega Torre B e área de lazer.">' +
+          esc(o.fasesDetalhes) +
+          "</textarea></div>"
+        : "") +
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
