@@ -136,6 +136,8 @@
         empreendimento: "",
         padrao: "Médio",
         responsavel: "",
+        responsavelTelefone: "",
+        responsavelEmail: "",
         cep: "",
         cidadeUf: "",
         endereco: "",
@@ -527,9 +529,15 @@
         "choice-grid"
       ) +
       "</div>" +
-      '<div class="field field-full"><label for="fResp">Responsável pelo projeto (contato)</label><input id="fResp" class="input" type="text" placeholder="Nome completo e telefone/e-mail" value="' +
+      '<div class="field"><label for="fResp">Responsável pelo projeto</label><input id="fResp" class="input" type="text" autocomplete="name" placeholder="Nome completo" value="' +
       esc(o.responsavel) +
       '" data-bind="obra.responsavel" /></div>' +
+      '<div class="field"><label for="fRespTel">Contato</label><input id="fRespTel" class="input" type="tel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" value="' +
+      esc(o.responsavelTelefone) +
+      '" data-bind="obra.responsavelTelefone" /></div>' +
+      '<div class="field field-full"><label for="fRespEmail">E-mail</label><input id="fRespEmail" class="input" type="email" inputmode="email" autocomplete="email" placeholder="nome@empresa.com.br" value="' +
+      esc(o.responsavelEmail) +
+      '" data-bind="obra.responsavelEmail" /></div>' +
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
@@ -979,6 +987,7 @@
       '<div class="summary-item"><span class="summary-k">Empreendimento</span><span class="summary-v">' + esc(o.empreendimento || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Padrão</span><span class="summary-v">' + esc(o.padrao) + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Responsável</span><span class="summary-v">' + esc(o.responsavel || "Não informado") + "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Contato / E-mail</span><span class="summary-v">' + esc([o.responsavelTelefone, o.responsavelEmail].filter(Boolean).join(" · ") || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Cidade / CEP</span><span class="summary-v">' + esc([o.cidadeUf, o.cep].filter(Boolean).join(" · ") || "Não informado") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Torres e Pavimentos</span><span class="summary-v">' + esc((o.numTorres || "—") + " torre(s) · " + (o.numPavimentos || "—") + " pavimentos") + "</span></div>" +
       '<div class="summary-item full"><span class="summary-k">Endereço</span><span class="summary-v">' + esc(o.endereco || "Não informado") + "</span></div>" +
