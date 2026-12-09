@@ -224,7 +224,7 @@
         concessionaria: "",
         concessionariaOrigem: "",
         preferenciaCliente: "Misto (220 V + 127 V)",
-        confirmacaoEconomica: "Sim",
+        confirmacaoEconomica: "",
         justificativaCliente: ""
       },
       unidades: [createUnitType(1)],
@@ -290,6 +290,7 @@
   }
 
   let state = loadState();
+  let voltageConfirmationResponse = "";
   // Projeto faseado: 1 fase, 2 fases ou 3 fases ou mais (antes era Sim/Não).
   const OPCOES_FASES = ["1 fase", "2 fases", "3 fases ou mais"];
   function temFases(v) {
@@ -376,6 +377,7 @@
     checks.push(["fp_faseado", OPCOES_FASES.indexOf(o.faseado) !== -1 ? "ok" : ""]);
     if (temFases(o.faseado)) checks.push(["fFases", o.fasesDetalhes]);
     checks.push(["kmzDropzone", o.kmz ? "ok" : ""]);
+    checks.push(["arqDropzone", arquivosArq().length ? "ok" : ""]);
     return checks
       .filter(function (c) { return !String(c[1] || "").trim(); })
       .map(function (c) { return c[0]; });
@@ -408,6 +410,8 @@
           ? "Escolha uma opção."
           : id === "kmzDropzone"
           ? "Anexe o arquivo KMZ ou KML."
+          : id === "arqDropzone"
+          ? "Anexe pelo menos um arquivo de arquitetura."
           : /^anx\d+Nome$/.test(id)
           ? "Dê um nome ao anexo."
           : "Campo obrigatório.";
@@ -722,7 +726,7 @@
             esc(dataKey) +
             '" data-value="' +
             esc(opt.value) +
-            '">' +
+            '" aria-pressed="' + isSel + '">' +
             '<span class="choice-body">' +
             '<span class="choice-title">' +
             esc(opt.label) +
@@ -936,7 +940,7 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Dados da Construção</h2>' +
+      '<h2 data-briefing-section id="workConstruction" class="section-heading" tabindex="-1">Dados da Construção</h2>' +
       '<p class="section-desc">Dados que ajudam a dimensionar a entrada de energia, concessionária e prazos.</p>' +
       '<div class="field-grid">' +
       '<div class="field field-full"><span class="field-label" id="fTipoLabel">Tipo de construção</span>' +
@@ -965,7 +969,7 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Localização Geográfica (Arquivo KMZ)</h2>' +
+      '<h2 data-briefing-section id="workLocation" class="section-heading" tabindex="-1">Localização Geográfica (Arquivo KMZ)</h2>' +
       '<p class="section-desc">Anexe o arquivo KMZ ou KML do Google Earth com a implantação ou perímetro do terreno.</p>' +
       (o.kmz
         ? '<div class="file-attached">' +
@@ -987,8 +991,8 @@
           "</div>") +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Projeto de Arquitetura</h2>' +
-      '<p class="section-desc">Anexe as plantas de arquitetura disponíveis: implantação, pavimentos tipo, cortes e fachadas. Pode enviar vários arquivos.</p>' +
+      '<h2 data-briefing-section id="workArchitecture" class="section-heading" tabindex="-1">Projeto de Arquitetura</h2>' +
+      '<p class="section-desc">Anexe pelo menos um arquivo de arquitetura. Você pode incluir implantação, plantas de pavimentos, cortes e fachadas.</p>' +
       (arquivosArq().length
         ? '<div class="file-list">' +
           arquivosArq()
@@ -1060,11 +1064,12 @@
   function renderStep2() {
     const sug = aplicarSugestaoTensao();
     const v = state.voltagem;
+    const showConfirmation = v.preferenciaCliente === "220 V" && voltageConfirmationResponse !== "Manter 220 V";
     return (
       '<div class="step-header">' +
       '<span class="eyebrow">Etapa 02 de 05 · Tensão e Diretrizes</span>' +
       '<h1 class="step-title">Defina a tensão do projeto.</h1>' +
-      '<p class="step-subtitle">Informe a rede principal da cidade, sua preferência e confirme a solução mais econômica para a obra.</p>' +
+      '<p class="step-subtitle">Informe a tensão da rede na cidade e escolha a configuração de tomadas e iluminação da obra.</p>' +
       "</div>" +
       '<section class="form-section">' +
       '<h2 class="section-heading">Tensão principal da cidade</h2>' +
@@ -1091,7 +1096,7 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Preferência de tensão no empreendimento</h2>' +
+      '<h2 data-briefing-section id="voltagePreferenceHeading" class="section-heading" tabindex="-1">Preferência de tensão no empreendimento</h2>' +
       '<p class="section-desc">Escolha o perfil que melhor atende ao padrão construtivo e aos equipamentos previstos.</p>' +
       renderChoiceCards(
         [
@@ -1111,7 +1116,7 @@
             value: "Misto (220 V + 127 V)",
             label: "Misto: Tomadas 220 V + Iluminação 127 V",
             desc: "Combina circuitos mais econômicos na iluminação com melhor eficiência nos pontos de força.",
-            badge: "Recomendado Escala"
+            badge: "Recomendação da Escala"
           }
         ],
         v.preferenciaCliente,
@@ -1119,35 +1124,31 @@
         "choice-stack"
       ) +
       "</section>" +
+      '<div id="voltageConfirmation" class="voltage-disclosure"' + (showConfirmation ? "" : " inert") + '><div class="voltage-disclosure-body">' +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Confirmação da Diretriz Técnica</h2>' +
+      '<h2 data-briefing-section tabindex="-1" id="voltageConfirmationHeading" class="section-heading">Confirmação da Diretriz Técnica</h2>' +
       '<div class="editorial-callout">' +
       '<div class="callout-kicker">Recomendação Escala Engenharia</div>' +
-      '<p class="callout-quote">“Peço a confirmação se podemos considerar a adoção de <strong>tomadas em 220 V e iluminação em 127 V</strong>, conforme já aplicado em outros projetos com esse mesmo cenário e por se tratar da alternativa mais econômica.”</p>' +
+      '<p class="callout-quote">Você selecionou tomadas e iluminação em 220 V. A Escala recomenda manter as tomadas em <strong>220 V</strong> e usar <strong>127 V</strong> na iluminação. Você quer adotar essa configuração?</p>' +
       "</div>" +
       renderChoiceCards(
         [
           {
             value: "Sim",
-            label: "Sim, confirmar adoção",
-            desc: "Adotar tomadas em 220 V e iluminação em 127 V como padrão do projeto."
+            label: "Sim",
+            desc: "Adotar tomadas em 220 V e iluminação em 127 V."
           },
           {
-            value: "Não",
-            label: "Não, definir outra configuração",
-            desc: "Especificar abaixo a combinação desejada para iluminação e tomadas."
+            value: "Manter 220 V",
+            label: "Não",
+            desc: "Voltar às opções de tensão."
           }
         ],
-        v.confirmacaoEconomica,
+        voltageConfirmationResponse,
         "voltagem.confirmacaoEconomica",
         "choice-grid two-col"
       ) +
-      (v.confirmacaoEconomica === "Não"
-        ? '<div class="disclosure"><div class="field"><label for="fVoltJust">Qual configuração de tensão deseja adotar?</label><textarea id="fVoltJust" class="textarea" placeholder="Ex.: Todas as tomadas de uso geral em 127 V e apenas ar-condicionado/chuveiro em 220 V.">' +
-          esc(v.justificativaCliente) +
-          "</textarea></div></div>"
-        : "") +
-      "</section>"
+      "</section></div></div>"
     );
   }
 
@@ -1220,7 +1221,7 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Equipamentos Previstos (' +
+      '<h2 data-briefing-section tabindex="-1" class="section-heading">Equipamentos Previstos (' +
       esc(unit.name) +
       ")</h2>" +
       '<div class="equip-toolbar">' +
@@ -1234,7 +1235,7 @@
       renderEquipList(catalog, unit.equipments, "unit", state.unitFilterOnlyActive) +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Pontos de Sistemas (' +
+      '<h2 data-briefing-section tabindex="-1" class="section-heading">Pontos de Sistemas (' +
       esc(unit.name) +
       ")</h2>" +
       '<p class="section-desc">Defina a central de sistemas e os ambientes para TV, telefone, internet e USB.</p>' +
@@ -1351,7 +1352,7 @@
       tabs +
       intro +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Equipamentos · ' + esc(onde) + "</h2>" +
+      '<h2 data-briefing-section tabindex="-1" class="section-heading">Equipamentos · ' + esc(onde) + "</h2>" +
       '<div class="equip-toolbar">' +
       '<span class="equip-count">' + ativos + " selecionado(s) de " + COMMON_EQUIPMENT_CATALOG.length + "</span>" +
       renderSegmented(["Todos", "Apenas marcados"], state.commonFilterOnlyActive ? "Apenas marcados" : "Todos", "ui.commonFilter", false) +
@@ -1359,7 +1360,7 @@
       renderEquipList(COMMON_EQUIPMENT_CATALOG, alvo.equipments, "common", state.commonFilterOnlyActive) +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">Pontos de Sistemas · ' + esc(onde) + "</h2>" +
+      '<h2 data-briefing-section tabindex="-1" class="section-heading">Pontos de Sistemas · ' + esc(onde) + "</h2>" +
       renderSystemPoints(
         [
           { key: "tv", label: "Pontos de TV", data: alvo.sistemas.tv, placeholder: anexo ? "Ex.: Salão, academia" : "Ex.: Salão de festas, academia" },
@@ -1387,7 +1388,7 @@
       "</p>" +
       "</div>" +
       renderAreaAtiva() +
-      '<div class="group-divider"><h2 class="group-heading">Infraestrutura geral</h2><p class="section-desc">Vale para o empreendimento todo, uma vez só.</p></div>' +
+      '<div class="group-divider"><h2 data-briefing-section tabindex="-1" class="group-heading">Infraestrutura geral</h2><p class="section-desc">Vale para o empreendimento todo, uma vez só.</p></div>' +
       '<section class="form-section">' +
       '<h2 class="section-heading">Medição, Segurança e Energia</h2>' +
       '<div class="field-grid">' +
@@ -1418,7 +1419,7 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">' + (perfil.dafee ? "Gerador e Elevadores" : "Gerador") + "</h2>" +
+      '<h2 data-briefing-section tabindex="-1" class="section-heading">' + (perfil.dafee ? "Gerador e Elevadores" : "Gerador") + "</h2>" +
       '<div class="field-grid">' +
       '<div class="field"><span class="field-label">Haverá grupo gerador?</span>' +
       renderSegmented(["Não", "Sim"], c.gerador, "comum.gerador", true) +
@@ -1441,7 +1442,7 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">' +
+      '<h2 data-briefing-section tabindex="-1" class="section-heading">' +
       (perfil.casas ? "Tomadas, Portaria e Portões" : perfil.comercial ? "Tomadas, Garagem e Acessos" : "Tomadas, Garagem e Portaria") +
       "</h2>" +
       '<div class="field-grid">' +
@@ -1492,7 +1493,7 @@
       "</div>" +
       "</section>" +
       '<section class="form-section">' +
-      '<h2 class="section-heading">SPDA e Energia Limpa</h2>' +
+      '<h2 data-briefing-section tabindex="-1" class="section-heading">SPDA e Energia Limpa</h2>' +
       '<div class="field-grid">' +
       '<div class="field field-full"><span class="field-label">Aterramento do SPDA</span>' +
       renderSegmented(["Ferragens da fundação", "Malha"], c.spdaAterramento, "comum.spdaAterramento", true) +
@@ -1629,18 +1630,20 @@
       "</div>" +
       "</div>" +
       '<div class="summary-block">' +
-      '<div class="summary-head"><h2 class="summary-title">02 · Tensão e Diretrizes</h2><button type="button" class="btn-edit-link" data-jump="1">Editar</button></div>' +
+      '<div class="summary-head"><h2 data-briefing-section tabindex="-1" class="summary-title">02 · Tensão e Diretrizes</h2><button type="button" class="btn-edit-link" data-jump="1">Editar</button></div>' +
       '<div class="summary-grid">' +
       '<div class="summary-item"><span class="summary-k">Tensão principal da cidade</span><span class="summary-v">' + esc(v.cidadeTensao || "Não informada") + "</span></div>" +
       '<div class="summary-item"><span class="summary-k">Concessionária</span><span class="summary-v">' + esc(v.concessionaria || "Não informada") + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Preferência informada</span><span class="summary-v">' + esc(v.preferenciaCliente) + "</span></div>" +
-      '<div class="summary-item full"><span class="summary-k">Confirmação da diretriz (Tomadas 220 V + Iluminação 127 V)</span><span class="summary-v">' +
-      esc(v.confirmacaoEconomica === "Sim" ? "Confirmado pelo cliente (alternativa mais econômica)" : "Não confirmado — " + (v.justificativaCliente || "sem observação detalhada")) +
-      "</span></div>" +
+      '<div class="summary-item"><span class="summary-k">Preferência informada</span><span class="summary-v">' + esc(v.preferenciaCliente || "Não informada") + "</span></div>" +
+      (v.preferenciaCliente === "220 V"
+        ? '<div class="summary-item full"><span class="summary-k">Configuração escolhida</span><span class="summary-v">' +
+      esc(S.configuracaoTensaoResumo(v)) +
+      "</span></div>"
+        : "") +
       "</div>" +
       "</div>" +
       '<div class="summary-block">' +
-      '<div class="summary-head"><h2 class="summary-title">03 · ' + esc(step3Texts(state.obra.tipoConstrucao).label) + '</h2><button type="button" class="btn-edit-link" data-jump="2">Editar</button></div>' +
+      '<div class="summary-head"><h2 data-briefing-section tabindex="-1" class="summary-title">03 · ' + esc(step3Texts(state.obra.tipoConstrucao).label) + '</h2><button type="button" class="btn-edit-link" data-jump="2">Editar</button></div>' +
       state.unidades
         .map(function (u) {
           const list = summarizeEquipments(unitCatalog(u.kind), u.equipments);
@@ -1670,7 +1673,7 @@
         .join("") +
       "</div>" +
       '<div class="summary-block">' +
-      '<div class="summary-head"><h2 class="summary-title">04 · Área Comum e Sistemas</h2><button type="button" class="btn-edit-link" data-jump="3">Editar</button></div>' +
+      '<div class="summary-head"><h2 data-briefing-section tabindex="-1" class="summary-title">04 · Área Comum e Sistemas</h2><button type="button" class="btn-edit-link" data-jump="3">Editar</button></div>' +
       '<div class="summary-grid">' +
       S.areaComumResumo(o, c)
         .map(function (r) {
@@ -1694,6 +1697,7 @@
         : "") +
       "</div>" +
       '<section class="form-section">' +
+      '<h2 data-briefing-section tabindex="-1" class="section-heading">Observações e envio</h2>' +
       '<div class="field"><label for="fObsFinal">Observações adicionais para a equipe da Escala Engenharia</label><textarea id="fObsFinal" class="textarea" placeholder="Algum detalhe construtivo, prazo de entrega ou preferência não listada acima?">' +
       esc(state.observacoesFinais) +
       "</textarea></div>" +
@@ -1733,7 +1737,7 @@
     }).join("");
 
     btnPrev.disabled = state.step === 0;
-    btnNext.style.display = state.step === STEPS.length - 1 ? "none" : "inline-flex";
+    btnNext.style.display = "inline-flex";
   }
 
   function setNested(path, value) {
@@ -1743,6 +1747,87 @@
       ref = ref[parts[i]];
     }
     ref[parts[parts.length - 1]] = value;
+  }
+
+  let cancelSectionScroll;
+  let subsectionAnimation;
+
+  function animateBriefingContent(element, distance) {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = { opacity: distance ? 0.18 : 0.84 };
+    if (distance && !reducedMotion) start.transform = "translateY(" + distance + "px)";
+    const frames = [start, { opacity: 1, transform: "none" }];
+    return element.animate(frames, {
+      duration: distance ? 340 : 160,
+      easing: distance ? "ease-in-out" : "ease-out"
+    });
+  }
+
+  function briefingScrollOffset() {
+    const header = document.querySelector(".site-header");
+    return (header ? header.getBoundingClientRect().height : 0) + 20;
+  }
+
+  function scrollToBriefingSection(heading, disclosure, shouldOpen) {
+    if (cancelSectionScroll) cancelSectionScroll();
+    if (disclosure) {
+      disclosure.classList.toggle("hold-open", !shouldOpen);
+      disclosure.inert = !shouldOpen;
+    }
+
+    const interruption = new AbortController();
+    let frame;
+    function finish() {
+      cancelAnimationFrame(frame);
+      interruption.abort();
+      if (disclosure) disclosure.classList.remove("hold-open");
+      cancelSectionScroll = null;
+    }
+    function arrive() {
+      finish();
+      if (heading && !disclosure) {
+        heading.focus({ preventScroll: true });
+        if (subsectionAnimation) subsectionAnimation.cancel();
+        subsectionAnimation = animateBriefingContent(heading.closest(".form-section, .summary-block, .group-divider"), 0);
+      }
+    }
+    cancelSectionScroll = finish;
+
+    const start = window.scrollY;
+    const currentHeight = disclosure ? disclosure.getBoundingClientRect().height : 0;
+    const finalHeight = shouldOpen ? disclosure.firstElementChild.scrollHeight : 0;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight + finalHeight - currentHeight;
+    const target = heading ? start + heading.getBoundingClientRect().top - briefingScrollOffset() : maxScroll;
+    const end = Math.max(0, Math.min(maxScroll, target));
+    const distance = Math.abs(end - start);
+    if (distance < 1) {
+      arrive();
+      return;
+    }
+
+    const listenerOptions = { capture: true, passive: true, signal: interruption.signal };
+    window.addEventListener("wheel", finish, listenerOptions);
+    window.addEventListener("touchmove", finish, listenerOptions);
+    window.addEventListener("pointerdown", finish, listenerOptions);
+    window.addEventListener("keydown", function (event) {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Tab"].includes(event.key)) finish();
+    }, listenerOptions);
+
+    const duration = Math.min(560, 360 + distance * 0.32);
+    let startedAt;
+    function animateScroll(now) {
+      if (heading && (!heading.isConnected || heading.closest("[inert]"))) {
+        finish();
+        return;
+      }
+      if (startedAt === undefined) startedAt = now;
+      const progress = Math.min(1, (now - startedAt) / duration);
+      const eased = progress * progress * progress * (10 + progress * (-15 + 6 * progress));
+      window.scrollTo({ top: start + (end - start) * eased, behavior: "instant" });
+      if (progress < 1) frame = requestAnimationFrame(animateScroll);
+      else arrive();
+    }
+    frame = requestAnimationFrame(animateScroll);
   }
 
   function bindEvents() {
@@ -1866,14 +1951,6 @@
       });
     }
 
-    const fVoltJust = document.getElementById("fVoltJust");
-    if (fVoltJust) {
-      fVoltJust.addEventListener("input", function () {
-        state.voltagem.justificativaCliente = fVoltJust.value;
-        persist();
-      });
-    }
-
     const fGerCargas = document.getElementById("fGerCargas");
     if (fGerCargas) {
       fGerCargas.addEventListener("input", function () {
@@ -1923,9 +2000,48 @@
 
     mount.querySelectorAll("[data-choice]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        if (btn.dataset.choice === "voltagem.cidadeTensao") state.voltagem.cidadeTensaoOrigem = "manual";
-        setNested(btn.dataset.choice, btn.dataset.value);
+        const { choice, value } = btn.dataset;
+        if (choice === "voltagem.cidadeTensao") state.voltagem.cidadeTensaoOrigem = "manual";
+        setNested(choice, value);
+        const clearPreference = choice === "voltagem.confirmacaoEconomica" && value === "Manter 220 V";
+        if (clearPreference) {
+          state.voltagem.preferenciaCliente = "";
+          state.voltagem.confirmacaoEconomica = "";
+          const selectedPreference = mount.querySelector('[data-choice="voltagem.preferenciaCliente"][aria-pressed="true"]');
+          if (selectedPreference) {
+            selectedPreference.classList.remove("selected");
+            selectedPreference.setAttribute("aria-pressed", "false");
+          }
+        }
         persist();
+        if (choice === "voltagem.preferenciaCliente" || choice === "voltagem.confirmacaoEconomica") {
+          mount.querySelectorAll('[data-choice="' + choice + '"]').forEach(function (card) {
+            const selected = card === btn;
+            card.classList.toggle("selected", selected);
+            card.setAttribute("aria-pressed", String(selected));
+          });
+          const disclosure = mount.querySelector("#voltageConfirmation");
+          if (choice === "voltagem.preferenciaCliente") {
+            const shouldOpen = value === "220 V";
+            if (disclosure.inert === shouldOpen) {
+              if (shouldOpen) {
+                voltageConfirmationResponse = "";
+                disclosure.querySelectorAll("[data-choice]").forEach(function (card) {
+                  card.classList.remove("selected");
+                  card.setAttribute("aria-pressed", "false");
+                });
+              }
+              const destination = shouldOpen ? "#voltageConfirmationHeading" : "#voltagePreferenceHeading";
+              scrollToBriefingSection(mount.querySelector(destination), disclosure, shouldOpen);
+            }
+          } else {
+            voltageConfirmationResponse = value;
+            if (clearPreference) {
+              scrollToBriefingSection(mount.querySelector("#voltagePreferenceHeading"), disclosure, false);
+            }
+          }
+          return;
+        }
         render();
       });
     });
@@ -2299,7 +2415,22 @@
     }
   }
 
+  let renderedStep;
+  let stepAnimation;
+
+  function updateReviewContinue() {
+    if (state.screen !== "form" || state.step !== STEPS.length - 1) return;
+    const hasMore = mount.getBoundingClientRect().bottom > actionBar.getBoundingClientRect().top + 2;
+    btnNext.style.display = hasMore ? "inline-flex" : "none";
+  }
+
+  window.addEventListener("scroll", updateReviewContinue, { passive: true });
+  window.addEventListener("resize", updateReviewContinue);
+
   function render() {
+    if (cancelSectionScroll) cancelSectionScroll();
+    const previousStep = renderedStep;
+    renderedStep = state.screen === "form" ? state.step : undefined;
     // Mantém a tensão da cidade em dia com a cidade da Etapa 1 (revisão e envio incluídos).
     const antes = state.voltagem.cidadeTensao + "|" + state.voltagem.concessionaria;
     aplicarSugestaoTensao();
@@ -2315,6 +2446,15 @@
     bindEvents();
     markStep1Errors();
     markStep4Errors();
+    if (renderedStep !== previousStep) {
+      if (stepAnimation) stepAnimation.cancel();
+      if (subsectionAnimation) subsectionAnimation.cancel();
+      if (renderedStep !== undefined && previousStep !== undefined) {
+        window.scrollTo({ top: 0, behavior: "instant" });
+        stepAnimation = animateBriefingContent(mount, renderedStep > previousStep ? 8 : -8);
+      }
+    }
+    updateReviewContinue();
   }
 
   if (brandHome) {
@@ -2390,7 +2530,24 @@
   });
 
   btnNext.addEventListener("click", function () {
-    if (state.step === 0 && !requireStep1()) return;
+    const offset = briefingScrollOffset();
+    const currentScroll = window.scrollY;
+    const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    const nextSection = Array.from(mount.querySelectorAll("[data-briefing-section]")).find(function (heading) {
+      if (heading.closest("[inert]")) return false;
+      const target = currentScroll + heading.getBoundingClientRect().top - offset;
+      return Math.min(target, maxScroll) > currentScroll + 2;
+    });
+    const moreContent = maxScroll > currentScroll + 2 &&
+      mount.getBoundingClientRect().bottom > actionBar.getBoundingClientRect().top + 2;
+    if (state.step === 0) {
+      showStep1Errors = true;
+      markStep1Errors();
+    }
+    if (nextSection || moreContent) {
+      scrollToBriefingSection(nextSection || null);
+      return;
+    }
     if (state.step === 3 && !requireStep4()) return;
     if (state.step < STEPS.length - 1) {
       state.step++;
@@ -2403,6 +2560,7 @@
   btnReset.addEventListener("click", function () {
     if (window.confirm("Limpar todo o rascunho preenchido até agora?")) {
       state = createDefaultState();
+      voltageConfirmationResponse = "";
       cepLookupStatus = "";
       keyInputError = "";
       localStorage.removeItem(STORAGE_KEY);

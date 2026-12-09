@@ -219,7 +219,7 @@ body {
   border-top: 1px solid var(--divider);
 }
 
-.form-section:first-of-type {
+.form-section:first-of-type:not(.voltage-disclosure-body > .form-section) {
   padding-top: 0;
   margin-top: 0;
   border-top: 0;
@@ -367,7 +367,8 @@ body {
   gap: 12px;
 }
 
-.choice-grid.two-col {
+.choice-grid.two-col,
+.voltage-disclosure .choice-grid.two-col {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -843,6 +844,36 @@ body {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.voltage-disclosure {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  transition: grid-template-rows 260ms cubic-bezier(.22, 1, .36, 1), opacity 220ms ease-out, visibility 220ms;
+}
+
+.voltage-disclosure[inert] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.voltage-disclosure-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.voltage-disclosure[inert].hold-open {
+  grid-template-rows: 1fr;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voltage-disclosure {
+    transition: opacity 200ms ease, visibility 200ms;
+  }
+
 }
 
 /* Review Summary (Apple Checkout style) */

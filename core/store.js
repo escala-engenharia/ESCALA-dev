@@ -290,6 +290,19 @@
       .replace(/"/g, "&quot;");
   }
 
+  function configuracaoTensaoResumo(voltagem) {
+    switch (voltagem.confirmacaoEconomica) {
+      case "Manter 220 V":
+        return "Tomadas e iluminação em 220 V";
+      case "Sim":
+        return "Tomadas em 220 V e iluminação em 127 V";
+      case "Não":
+        return (voltagem.justificativaCliente || "").trim() || "Outra configuração sem detalhes";
+      default:
+        return "Configuração não informada";
+    }
+  }
+
   function formatDate(iso) {
     if (!iso) return "—";
     try {
@@ -485,6 +498,7 @@
     areaComumResumo: areaComumResumo,
     TIPOS_ANEXO: TIPOS_ANEXO,
     anexosResumo: anexosResumo,
+    configuracaoTensaoResumo: configuracaoTensaoResumo,
     formatDate: formatDate,
     encodeKeyPayload: encodeKeyPayload,
     decodeKeyPayload: decodeKeyPayload,

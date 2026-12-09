@@ -82,10 +82,15 @@
   function subBadges(s) {
     const v = s.voltagem || {};
     const crit = countCriticalLoads(s);
+    const configurationBadge = {
+      "Manter 220 V": "Tomadas e iluminação em 220 V",
+      "Sim": "Tomadas 220 V · Iluminação 127 V",
+      "Não": "Outra configuração"
+    }[v.confirmacaoEconomica];
     return (
-      (v.confirmacaoEconomica === "Sim"
-        ? '<span class="badge-soft">220V/127V confirmado</span>'
-        : '<span class="impact-pill">Tensão customizada</span>') +
+      (v.preferenciaCliente === "220 V" && configurationBadge
+        ? '<span class="badge-soft">' + esc(configurationBadge) + '</span>'
+        : "") +
       (crit ? '<span class="impact-pill">' + crit + (crit === 1 ? " carga crítica" : " cargas críticas") + "</span>" : "")
     );
   }
@@ -315,7 +320,9 @@
       '<h3 class="summary-title" style="margin-bottom:10px">02 · Tensão e Diretriz</h3>' +
       '<div class="summary-grid">' +
       '<div class="summary-item"><span class="summary-k">Cidade / Preferência</span><span class="summary-v">' + esc((v.cidadeTensao || "—") + (v.concessionaria ? " (" + v.concessionaria + ")" : "") + " · " + (v.preferenciaCliente || "—")) + "</span></div>" +
-      '<div class="summary-item"><span class="summary-k">Tomadas 220V + Ilum. 127V</span><span class="summary-v">' + esc(v.confirmacaoEconomica === "Sim" ? "Confirmado" : "Não (" + (v.justificativaCliente || "sem obs.") + ")") + "</span></div>" +
+      (v.preferenciaCliente === "220 V"
+        ? '<div class="summary-item"><span class="summary-k">Configuração escolhida</span><span class="summary-v">' + esc(S.configuracaoTensaoResumo(v)) + "</span></div>"
+        : "") +
       "</div>" +
       "</div>" +
       '<div class="summary-block">' +
