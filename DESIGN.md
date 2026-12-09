@@ -178,6 +178,6 @@ Os tipos com edifícios podem detalhar o edifício garagem e o zoneamento dos el
 | [`styles.css`](styles.css) | Identidade visual, componentes e responsividade |
 | [`admin.html`](admin.html) e [`modules/briefings/briefings.js`](modules/briefings/briefings.js) | Painel de acompanhamento |
 
-O desenvolvimento acontece no repositório privado `0KYR4/ESCALA-dev`. Para publicar um commit revisado, execute [`publicar-pages.ps1`](publicar-pages.ps1) no PowerShell 7. O script envia os arquivos do site do commit atual para a branch `main` do repositório público `0KYR4/ESCALA`, que aciona o [workflow de GitHub Pages](.github/workflows/deploy-pages.yml).
+O desenvolvimento acontece no repositório `escala-engenharia/ESCALA-dev`. Para publicar um commit revisado, execute [`publicar-pages.ps1`](publicar-pages.ps1) no PowerShell 7. O script envia os arquivos do site do commit atual para a branch `main` do repositório público `0KYR4/ESCALA`, que aciona o [workflow de GitHub Pages](.github/workflows/deploy-pages.yml).
 
 O formulário grava rascunhos e briefings no navegador com `localStorage`. Para KMZ/KML e arquivos de arquitetura, a versão atual registra nome, tamanho e tipo. O envio do conteúdo dos arquivos e o compartilhamento de registros entre navegadores dependem de uma integração de armazenamento.
