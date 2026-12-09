@@ -17,6 +17,7 @@
         <span class="brand-tag">Painel</span>
       </a>
       <nav class="admin-topnav" aria-label="Atalhos">
+        <a href="#/clientes" id="navClients">Clientes</a>
         <a href="#/config" id="navConfig">Configurações</a>
         <a href="index.html">Ver site →</a>
       </nav>
@@ -46,6 +47,10 @@
           <input id="npResp" class="input" type="text" placeholder="Ex.: Adriano / Marina" />
         </div>
         <div class="field field-full">
+          <label for="npClient">Cliente <span class="field-hint">opcional</span></label>
+          <select id="npClient" class="select"></select>
+        </div>
+        <div class="field field-full">
           <label for="npProp">Construtora / Proprietário</label>
           <input id="npProp" class="input" type="text" placeholder="Ex.: Bild Desenvolvimento" />
         </div>
@@ -71,20 +76,27 @@
 
   <div class="modal-backdrop" id="detailModal" hidden>
     <div class="modal-sheet detail-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
-      <div class="modal-head">
-        <div>
-          <span class="eyebrow" style="margin-bottom:4px" id="detailKicker">Briefing Recebido</span>
-          <h2 id="detailTitle" class="modal-title">Detalhes Técnicos</h2>
+      <header class="detail-header">
+        <div class="modal-head">
+          <div>
+            <span class="eyebrow" id="detailKicker">Briefing Recebido</span>
+            <h2 id="detailTitle" class="modal-title">Detalhes Técnicos</h2>
+          </div>
+          <button type="button" class="btn-secondary-sm detail-close" id="btnCloseDetail" aria-label="Fechar">✕</button>
         </div>
-        <button type="button" class="btn-clear" id="btnCloseDetail" aria-label="Fechar" style="font-size:18px;color:var(--ink-muted)">✕</button>
+        <div id="detailActions" class="admin-row-actions detail-actions" hidden></div>
+      </header>
+      <div class="detail-scroll" tabindex="0" role="region" aria-label="Conteúdo da ficha">
+        <div id="detailBody"></div>
       </div>
-      <div id="detailBody" style="margin-top:12px"></div>
     </div>
   </div>
 
   <div class="toast-pill" id="toastPill" hidden></div>
 
   <script src="core/store.js"></script>
+  <script src="core/dialogs.js"></script>
+  <script src="modules/clients/clients.js"></script>
   <script src="modules/briefings/briefings.js"></script>
   <script src="modules/config/config.js"></script>
   <script src="admin.js"></script>

@@ -335,25 +335,6 @@
   }
   state.obra.tipoConstrucao = S.normalizaTipo(state.obra.tipoConstrucao);
 
-  function closeAllDropdowns(except) {
-    document.querySelectorAll(".dd.is-open").forEach(function (dd) {
-      if (dd === except) return;
-      dd.classList.remove("is-open");
-      const m = dd.querySelector(".dd-menu");
-      const t = dd.querySelector(".dd-trigger");
-      if (m) m.hidden = true;
-      if (t) t.setAttribute("aria-expanded", "false");
-    });
-  }
-
-  document.addEventListener("click", function (e) {
-    if (!e.target.closest(".dd")) closeAllDropdowns(null);
-  });
-
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") closeAllDropdowns(null);
-  });
-
   // Etapa 1: tudo obrigatório, exceto o CEP.
   let showStep1Errors = false;
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -406,7 +387,7 @@
           ? "Informe um e-mail válido."
           : id === "fTipo"
           ? "Escolha o tipo de construção."
-          : el.classList.contains("seg-wrap") || el.classList.contains("dd")
+          : el.classList.contains("seg-wrap") || el.matches("[data-dd]")
           ? "Escolha uma opção."
           : id === "kmzDropzone"
           ? "Anexe o arquivo KMZ ou KML."
@@ -578,27 +559,14 @@
   }
 
   function renderDropdown(id, options, selectedVal, dataKey, placeholder, labelId) {
-    const has = options.indexOf(selectedVal) !== -1;
+    const hasSelection = options.includes(selectedVal);
     return (
-      '<div class="dd" id="' + esc(id) + '" data-dd="' + esc(dataKey) + '">' +
-      '<button type="button" class="dd-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="' + esc(labelId) + " " + esc(id) + '-value">' +
-      '<span class="dd-value' + (has ? "" : " is-placeholder") + '" id="' + esc(id) + '-value">' + esc(has ? selectedVal : placeholder) + "</span>" +
-      '<span class="dd-chevron" aria-hidden="true"></span>' +
-      "</button>" +
-      '<ul class="dd-menu" role="listbox" aria-labelledby="' + esc(labelId) + '" hidden>' +
-      options
-        .map(function (opt) {
-          const sel = opt === selectedVal;
-          return (
-            '<li class="dd-option' + (sel ? " is-selected" : "") + '" role="option" tabindex="-1" aria-selected="' + (sel ? "true" : "false") + '" data-value="' + esc(opt) + '">' +
-            '<span>' + esc(opt) + "</span>" +
-            '<span class="dd-check" aria-hidden="true"></span>' +
-            "</li>"
-          );
-        })
-        .join("") +
-      "</ul>" +
-      "</div>"
+      '<select class="select" id="' + esc(id) + '" data-dd="' + esc(dataKey) + '" aria-labelledby="' + esc(labelId) + '">' +
+      '<option value="" disabled' + (hasSelection ? "" : " selected") + ">" + esc(placeholder) + "</option>" +
+      options.map(function (option) {
+        return '<option value="' + esc(option) + '"' + (option === selectedVal ? " selected" : "") + ">" + esc(option) + "</option>";
+      }).join("") +
+      "</select>"
     );
   }
 
@@ -697,14 +665,14 @@
             );
           }
           const on = o[f.key] === f.on;
-          const inner = on ? filhos(f) : "";
+          const panelId = "feature-" + esc(f.key);
           return (
             '<div class="feature-card' + (on ? " selected" : "") + '">' +
-            '<button type="button" class="feature-head" aria-pressed="' + (on ? "true" : "false") + '"' +
+            '<button type="button" class="feature-head" aria-expanded="' + on + '" aria-controls="' + panelId + '"' +
             ' data-toggle="obra.' + esc(f.key) + '" data-on="' + esc(f.on) + '" data-off="' + esc(f.off) + '">' +
             head(f, true) +
             "</button>" +
-            (inner ? '<div class="feature-body">' + inner + "</div>" : "") +
+            '<div class="feature-body" id="' + panelId + '"' + (on ? "" : " hidden") + ">" + (on ? filhos(f) : "") + "</div>" +
             "</div>"
           );
         })
@@ -726,7 +694,8 @@
             esc(dataKey) +
             '" data-value="' +
             esc(opt.value) +
-            '" aria-pressed="' + isSel + '">' +
+            '" aria-pressed="' + isSel + '"' +
+            (opt.controls ? ' aria-controls="' + esc(opt.controls) + '" aria-expanded="' + opt.expanded + '"' : "") + ">" +
             '<span class="choice-body">' +
             '<span class="choice-title">' +
             esc(opt.label) +
@@ -789,7 +758,7 @@
           const cur = mapObj[item.id] || { enabled: false, qty: "1", model: item.models[0] || "-", obs: "" };
           const on = Boolean(cur.enabled);
           const modelField = item.models.length
-            ? '<select class="select" data-equip-field="model" data-scope="' +
+            ? '<select class="select" aria-label="Modelo / Capacidade de ' + esc(item.name) + '" data-equip-field="model" data-scope="' +
               scopePrefix +
               '" data-id="' +
               item.id +
@@ -1110,7 +1079,9 @@
             value: "220 V",
             label: "Prioridade em 220 V",
             desc: "Tomadas e iluminação em 220 V. Indicado quando há mais equipamentos de maior potência (ar-condicionado, chuveiro, cooktop, lava e seca).",
-            badge: "Mais equipamentos"
+            badge: "Mais equipamentos",
+            controls: "voltageConfirmation",
+            expanded: showConfirmation
           },
           {
             value: "Misto (220 V + 127 V)",
@@ -1773,6 +1744,8 @@
     if (disclosure) {
       disclosure.classList.toggle("hold-open", !shouldOpen);
       disclosure.inert = !shouldOpen;
+      const trigger = mount.querySelector('[aria-controls="' + disclosure.id + '"]');
+      if (trigger) trigger.setAttribute("aria-expanded", String(shouldOpen));
     }
 
     const interruption = new AbortController();
@@ -1831,68 +1804,13 @@
   }
 
   function bindEvents() {
-    mount.querySelectorAll("[data-dd]").forEach(function (dd) {
-      const trigger = dd.querySelector(".dd-trigger");
-      const menu = dd.querySelector(".dd-menu");
-      const items = Array.prototype.slice.call(dd.querySelectorAll(".dd-option"));
-
-      function open(focusSelected) {
-        closeAllDropdowns(dd);
-        menu.hidden = false;
-        dd.classList.add("is-open");
-        trigger.setAttribute("aria-expanded", "true");
-        if (focusSelected) {
-          const target = dd.querySelector(".dd-option.is-selected") || items[0];
-          if (target) target.focus();
-        }
-      }
-
-      function close(returnFocus) {
-        menu.hidden = true;
-        dd.classList.remove("is-open");
-        trigger.setAttribute("aria-expanded", "false");
-        if (returnFocus) trigger.focus();
-      }
-
-      function choose(item) {
-        setNested(dd.dataset.dd, item.dataset.value);
+    mount.querySelectorAll("[data-dd]").forEach(function (select) {
+      select.addEventListener("change", function () {
+        setNested(select.dataset.dd, select.value);
         persist();
         render();
-        const again = document.querySelector('[data-dd="' + dd.dataset.dd + '"] .dd-trigger');
-        if (again) again.focus();
-      }
-
-      trigger.addEventListener("click", function () {
-        if (menu.hidden) open(false);
-        else close(false);
-      });
-
-      trigger.addEventListener("keydown", function (e) {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open(true);
-        }
-      });
-
-      items.forEach(function (item, i) {
-        item.addEventListener("click", function () { choose(item); });
-        item.addEventListener("keydown", function (e) {
-          if (e.key === "ArrowDown") {
-            e.preventDefault();
-            (items[i + 1] || items[0]).focus();
-          } else if (e.key === "ArrowUp") {
-            e.preventDefault();
-            (items[i - 1] || items[items.length - 1]).focus();
-          } else if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            choose(item);
-          } else if (e.key === "Escape") {
-            e.preventDefault();
-            close(true);
-          } else if (e.key === "Tab") {
-            close(false);
-          }
-        });
+        const nextSelect = document.getElementById(select.id);
+        if (nextSelect) nextSelect.focus({ preventScroll: true });
       });
     });
 
@@ -1917,10 +1835,15 @@
     }
 
     mount.querySelectorAll("[data-anexo-remove]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
+      btn.addEventListener("click", async function () {
         const i = Number(btn.dataset.anexoRemove);
         const a = state.comum.anexosLista[i];
-        if (!window.confirm("Excluir " + nomeAnexo(a, i) + " e os equipamentos marcados nele?")) return;
+        const accepted = await window.EscalaDialogs.confirm(
+          "Excluir anexo?",
+          nomeAnexo(a, i) + " e os equipamentos marcados nele serão removidos.",
+          "Excluir anexo"
+        );
+        if (!accepted) return;
         state.comum.anexosLista.splice(i, 1);
         state.activeAreaIndex = Math.max(0, i);
         persist();
@@ -2201,6 +2124,8 @@
         }
         persist();
         render();
+        const nextToggle = mount.querySelector('[data-equip-toggle="' + scope + '"][data-id="' + id + '"]');
+        if (nextToggle) nextToggle.focus({ preventScroll: true });
       });
     });
 
@@ -2557,16 +2482,20 @@
     }
   });
 
-  btnReset.addEventListener("click", function () {
-    if (window.confirm("Limpar todo o rascunho preenchido até agora?")) {
-      state = createDefaultState();
-      voltageConfirmationResponse = "";
-      cepLookupStatus = "";
-      keyInputError = "";
-      localStorage.removeItem(STORAGE_KEY);
-      render();
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
+  btnReset.addEventListener("click", async function () {
+    const accepted = await window.EscalaDialogs.confirm(
+      "Limpar rascunho?",
+      "As respostas preenchidas neste rascunho serão apagadas.",
+      "Limpar rascunho"
+    );
+    if (!accepted) return;
+    state = createDefaultState();
+    voltageConfirmationResponse = "";
+    cepLookupStatus = "";
+    keyInputError = "";
+    localStorage.removeItem(STORAGE_KEY);
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
   render();

@@ -152,6 +152,21 @@ O projeto reúne a apresentação da Escala, o formulário de briefing elétrico
 
 Os tipos com edifícios podem detalhar o edifício garagem e o zoneamento dos elevadores quando essas características forem aplicáveis. Na Área Comum, o condomínio de casas recebe opções de guarita e portões, o comercial recebe controle de acesso e cancela, e o DAFEE aparece nos tipos com elevadores. Cada anexo tem seus próprios dados, equipamentos e pontos de sistemas.
 
+### Seletores e controles expansíveis
+
+- Usar **Tipo de construção** como referência visual para os seletores do briefing e do painel. Alinhar o texto à esquerda e reservar pelo menos 14 px de margem à direita da seta. A seta muda de direção com a abertura quando o navegador oferece esse recurso.
+- As listas abertas usam os mesmos tons do formulário: fundo claro, bordas arredondadas, foco visível e opção selecionada em verde-petróleo, com marca de seleção. Em telas menores, a lista pode rolar por dentro. O status mantém sua cor no seletor fechado.
+- O formulário mantém os controles HTML de seleção. Navegadores compatíveis exibem a lista estilizada com `::picker(select)`. Nos demais, a lista segue o padrão do sistema e o controle fechado mantém o espaçamento e a seta do site.
+- Em **Clientes**, integrar **Empreendimentos** ao centro de uma única divisória abaixo do cabeçalho, com texto, contador e seta. Manter **Editar cliente** na linha do nome e indicar se a lista está aberta ou recolhida. Ao abrir uma obra, a ficha concentra **Status** e **Copiar link do briefing** no cabeçalho. O conteúdo rola por dentro com uma barra fina.
+- Cartões de características, equipamentos e a confirmação de tensão revelam detalhes conforme a escolha. Manter o foco no controle quando o formulário atualiza a seção e preservar o acesso por teclado.
+
+### Avisos e consistência entre páginas
+
+- Usar os diálogos do site para avisos, confirmações e cópia manual de links. Evitar as janelas padrão de `window.alert`, `window.confirm` e `window.prompt`. Reaproveitar [`core/dialogs.js`](core/dialogs.js), com título, consequência da ação e botões no padrão visual da Escala.
+- Em ações destrutivas, dar foco inicial a **Cancelar** e identificar o que será removido no botão de confirmação. Fechar ou pressionar `Esc` cancela a operação. Usar o aviso breve do painel para confirmar uma ação concluída.
+- Ao alterar um componente, conferir os equivalentes em **Clientes**, **Briefing Elétrico**, na página do **Empreendimento** e na ficha. Reaproveitar os mesmos estilos, ícones, rótulos e ordem de leitura quando a função for equivalente.
+- Nas listas de obras, mostrar a **chave do empreendimento** em uma etiqueta antes do **nome**. Usar o mesmo padrão na lista de Clientes e na lista de Briefing Elétrico.
+
 ## 12. Arquivos e publicação
 
 | Arquivo | Responsabilidade |

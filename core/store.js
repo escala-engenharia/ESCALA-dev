@@ -4,12 +4,14 @@
   const KEYS = {
     projects: "escala_briefing_projects_v1",
     submissions: "escala_briefing_submissions_v1",
+    clients: "escala_clients_v1",
     flags: "escala_feature_flags_v1"
   };
 
   const DEMO_PROJECTS = [
     {
       id: "proj_demo_1",
+      clientId: "cli_demo_1",
       chave: "ESC-DEMO",
       proprietario: "Construtora Exemplo",
       empreendimento: "Residencial Parque Horizonte",
@@ -21,6 +23,7 @@
     },
     {
       id: "proj_demo_2",
+      clientId: "cli_demo_2",
       chave: "ESC-2026-02",
       proprietario: "Bild Desenvolvimento",
       empreendimento: "Edifício Jorge Tibiriçá",
@@ -30,6 +33,11 @@
       obs: "Exemplo de obra já respondida.",
       updatedAt: "2026-12-07T10:30:00.000Z"
     }
+  ];
+
+  const DEMO_CLIENTS = [
+    { id: "cli_demo_1", nome: "Construtora Exemplo", contato: "", email: "", telefone: "", demo: true },
+    { id: "cli_demo_2", nome: "Bild Desenvolvimento", contato: "Eng. Carlos Mendes", email: "", telefone: "", demo: true }
   ];
 
   const DEMO_SUBMISSIONS = [
@@ -399,11 +407,140 @@
   }
 
   function getProjects() {
-    return loadList(KEYS.projects, DEMO_PROJECTS);
+    const projects = loadList(KEYS.projects, DEMO_PROJECTS);
+    let migrated = false;
+    projects.forEach(function (project) {
+      if (project.clientId) return;
+      const demo = DEMO_PROJECTS.find(function (sample) {
+        return project.id === sample.id && project.chave === sample.chave &&
+          project.proprietario === sample.proprietario && project.empreendimento === sample.empreendimento;
+      });
+      if (demo) {
+        project.clientId = demo.clientId;
+        migrated = true;
+      }
+    });
+    if (migrated) saveProjects(projects);
+    return projects;
   }
 
   function saveProjects(list) {
     saveList(KEYS.projects, list);
+  }
+
+  function getClients() {
+    const clients = loadList(KEYS.clients, []);
+    const projects = getProjects();
+    const missingDemos = DEMO_CLIENTS.filter(function (demo) {
+      return projects.some(function (project) { return project.clientId === demo.id; }) &&
+        !clients.some(function (client) { return client.id === demo.id; });
+    });
+    if (!missingDemos.length) return clients;
+    const updated = clients.concat(missingDemos);
+    saveList(KEYS.clients, updated);
+    return updated;
+  }
+
+  function findClient(id) {
+    return id ? getClients().find(function (client) { return client.id === id; }) || null : null;
+  }
+
+  function writeRecords(entries) {
+    const storage = global.localStorage;
+    const previous = entries.map(function (entry) { return storage.getItem(entry[0]); });
+    let written = 0;
+    try {
+      entries.forEach(function (entry) {
+        storage.setItem(entry[0], JSON.stringify(entry[1]));
+        written++;
+      });
+    } catch (error) {
+      while (written > 0) {
+        written--;
+        const key = entries[written][0];
+        if (previous[written] === null) storage.removeItem(key);
+        else storage.setItem(key, previous[written]);
+      }
+      throw error;
+    }
+  }
+
+  function recordId(prefix) {
+    return prefix + "_" + global.crypto.getRandomValues(new Uint32Array(4)).join("_");
+  }
+
+  function clientRecord(data, id) {
+    const nome = String(data.nome || "").trim();
+    if (!nome) throw new Error("Informe o nome do cliente.");
+    return {
+      id: id || recordId("cli"),
+      nome: nome,
+      contato: String(data.contato || "").trim(),
+      email: String(data.email || "").trim(),
+      telefone: String(data.telefone || "").trim()
+    };
+  }
+
+  function saveClient(data, id) {
+    const clients = getClients();
+    const index = id ? clients.findIndex(function (client) { return client.id === id; }) : -1;
+    if (id && index < 0) throw new Error("Cliente não encontrado.");
+    const client = clientRecord(data, id);
+    if (index < 0) clients.push(client);
+    else clients[index] = Object.assign({}, clients[index], client);
+    writeRecords([[KEYS.clients, clients]]);
+    return client;
+  }
+
+  function assignClient(target, choice) {
+    const clients = getClients();
+    const client = choice.create
+      ? clientRecord(choice.create)
+      : clients.find(function (item) { return item.id === choice.clientId; });
+    if (!client) throw new Error("Selecione um cliente cadastrado.");
+    const projects = getProjects();
+    const changes = [];
+    if (choice.create) {
+      clients.push(client);
+      changes.push([KEYS.clients, clients]);
+    }
+
+    if (target.projectId) {
+      const project = projects.find(function (item) { return item.id === target.projectId; });
+      if (!project) throw new Error("Empreendimento não encontrado.");
+      project.clientId = client.id;
+      project.updatedAt = new Date().toISOString();
+      changes.push([KEYS.projects, projects]);
+      writeRecords(changes);
+      return project;
+    }
+
+    const submissions = getSubmissions();
+    const submission = submissions.find(function (item) { return item.id === target.submissionId; });
+    if (!submission) throw new Error("Briefing não encontrado.");
+    const originalKey = briefingKey(submission);
+    if (originalKey && projects.some(function (item) {
+      return String(item.chave || "").trim().toUpperCase() === originalKey;
+    })) throw new Error("Este briefing já está vinculado a uma obra.");
+    const obra = submission.obra || {};
+    const chave = originalKey || nextProjectKey();
+    const project = {
+      id: recordId("proj"),
+      clientId: client.id,
+      chave: chave,
+      proprietario: obra.proprietario || client.nome,
+      empreendimento: obra.empreendimento || "Obra sem nome",
+      cidadeUf: obra.cidadeUf || "",
+      responsavel: "",
+      status: "Recebido",
+      obs: "Criada a partir do briefing recebido.",
+      updatedAt: new Date().toISOString()
+    };
+    projects.unshift(project);
+    submission.acesso = Object.assign({}, submission.acesso || {}, { chave: chave });
+    changes.push([KEYS.projects, projects], [KEYS.submissions, submissions]);
+    writeRecords(changes);
+    return project;
   }
 
   function findProjectByKey(chave) {
@@ -424,6 +561,23 @@
 
   function getSubmissions() {
     return loadList(KEYS.submissions, DEMO_SUBMISSIONS);
+  }
+
+  function briefingKey(submission) {
+    return String((submission && submission.acesso && submission.acesso.chave) || "").trim().toUpperCase();
+  }
+
+  function latestBriefingsByKey(submissions) {
+    const latest = new Map();
+    submissions.forEach(function (submission) {
+      const key = briefingKey(submission);
+      if (!key) return;
+      const previous = latest.get(key);
+      if (!previous || String(submission.geradoEm || "") > String(previous.geradoEm || "")) {
+        latest.set(key, submission);
+      }
+    });
+    return latest;
   }
 
   function saveSubmissions(list) {
@@ -470,6 +624,7 @@
   function exportFullBackup() {
     return {
       exportedAt: new Date().toISOString(),
+      clients: getClients(),
       projects: getProjects(),
       submissions: getSubmissions()
     };
@@ -477,8 +632,11 @@
 
   function importFullBackup(parsed) {
     if (!parsed || typeof parsed !== "object") return false;
-    if (Array.isArray(parsed.projects)) saveProjects(parsed.projects);
-    if (Array.isArray(parsed.submissions)) saveSubmissions(parsed.submissions);
+    const entries = [];
+    if (Array.isArray(parsed.clients)) entries.push([KEYS.clients, parsed.clients]);
+    if (Array.isArray(parsed.projects)) entries.push([KEYS.projects, parsed.projects]);
+    if (Array.isArray(parsed.submissions)) entries.push([KEYS.submissions, parsed.submissions]);
+    writeRecords(entries);
     return true;
   }
 
@@ -505,9 +663,15 @@
     buildClientUrl: buildClientUrl,
     getProjects: getProjects,
     saveProjects: saveProjects,
+    getClients: getClients,
+    findClient: findClient,
+    saveClient: saveClient,
+    assignClient: assignClient,
     findProjectByKey: findProjectByKey,
     nextProjectKey: nextProjectKey,
     getSubmissions: getSubmissions,
+    briefingKey: briefingKey,
+    latestBriefingsByKey: latestBriefingsByKey,
     saveSubmissions: saveSubmissions,
     addSubmission: addSubmission,
     loadList: loadList,

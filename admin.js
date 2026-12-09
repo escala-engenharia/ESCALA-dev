@@ -2,6 +2,7 @@
   "use strict";
 
   const S = global.EscalaStore;
+  const Clients = global.EscalaClients;
   const MODULES = global.EscalaModules || [];
 
   const adminMount = document.getElementById("adminMount");
@@ -10,6 +11,7 @@
   const btnSaveNewProj = document.getElementById("btnSaveNewProj");
   const npChave = document.getElementById("npChave");
   const npResp = document.getElementById("npResp");
+  const npClient = document.getElementById("npClient");
   const npProp = document.getElementById("npProp");
   const npEmp = document.getElementById("npEmp");
   const npCid = document.getElementById("npCid");
@@ -50,10 +52,10 @@
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(
         function () { toast(okMsg); },
-        function () { global.prompt("Copie o link:", text); }
+        function () { global.EscalaDialogs.copyLink(text); }
       );
     } else {
-      global.prompt("Copie o link:", text);
+      global.EscalaDialogs.copyLink(text);
     }
   }
 
@@ -68,9 +70,9 @@
   }
 
   function openNewProjectModal() {
-    const list = S.getProjects();
     npChave.value = S.nextProjectKey();
     npResp.value = "";
+    npClient.innerHTML = '<option value="">Selecionar cliente</option>' + Clients.clientOptions(S.getClients());
     npProp.value = "";
     npEmp.value = "";
     npCid.value = "";
@@ -233,6 +235,8 @@
 
   function render() {
     const route = parseRoute();
+    const navClients = document.getElementById("navClients");
+    if (navClients) navClients.classList.toggle("active", route.module === "clientes");
     const navConfig = document.getElementById("navConfig");
     if (navConfig) navConfig.classList.toggle("active", route.module === "config");
 
@@ -247,9 +251,9 @@
       go("");
       return;
     }
-    const out = renderModule(mod, route.section);
+    const out = mod.renderPage ? mod.renderPage(route.section) : renderModule(mod, route.section);
     adminMount.innerHTML = out.html;
-    document.title = mod.title + " · Painel Escala";
+    document.title = (out.title || mod.title) + " · Painel Escala";
     if (out.section && typeof out.section.bind === "function") out.section.bind(adminMount, ctx);
   }
 
@@ -259,7 +263,8 @@
   });
 
   global.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+      if (e.defaultPrevented || (CSS.supports("selector(select:open)") && e.target instanceof HTMLSelectElement && e.target.matches(":open"))) return;
       closeModals();
       return;
     }
@@ -299,10 +304,16 @@
         npError.textContent = "Já existe um empreendimento com a chave " + chave + ".";
         return;
       }
+      const client = S.findClient(npClient.value);
+      if (npClient.value && !client) {
+        npError.textContent = "Este cliente não está mais disponível. Selecione outro.";
+        return;
+      }
       const proj = {
         id: "proj_" + Date.now(),
         chave: chave,
-        proprietario: (npProp.value || "").trim(),
+        clientId: client ? client.id : "",
+        proprietario: (npProp.value || "").trim() || (client ? client.nome : ""),
         empreendimento: empreendimento,
         cidadeUf: (npCid.value || "").trim(),
         responsavel: (npResp.value || "").trim(),

@@ -2,6 +2,7 @@
   "use strict";
 
   const S = global.EscalaStore;
+  const Clients = global.EscalaClients;
   const esc = S.esc;
   const CRITICAL_IDS = {
     chuveiro_eletrico: "Chuveiro elétrico (220V)",
@@ -65,20 +66,6 @@
     return total;
   }
 
-  function keyOf(sub) {
-    return String((sub && sub.acesso && sub.acesso.chave) || "").trim().toUpperCase();
-  }
-
-  function latestByKey(subs) {
-    const map = {};
-    subs.forEach(function (s) {
-      const k = keyOf(s);
-      if (!k) return;
-      if (!map[k] || String(s.geradoEm || "") > String(map[k].geradoEm || "")) map[k] = s;
-    });
-    return map;
-  }
-
   function subBadges(s) {
     const v = s.voltagem || {};
     const crit = countCriticalLoads(s);
@@ -107,17 +94,52 @@
     );
   }
 
-  function renderObraRow(p, sub) {
+  function projectBriefingControls(project) {
+    return statusSelect(project) +
+      '<button type="button" class="btn-secondary-sm" data-copy-link="' + esc(project.id) + '">Copiar link do briefing</button>';
+  }
+
+  function deleteButton(attribute, id, label) {
+    return '<button type="button" class="btn-link-danger briefing-delete" ' + attribute + '="' + esc(id) + '"' +
+      ' aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
+      '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg></button>';
+  }
+
+  function bindProjectControls(container, ctx) {
+    container.querySelectorAll("[data-proj-status]").forEach(function (select) {
+      select.addEventListener("change", function () {
+        const projects = S.getProjects();
+        const project = projects.find(function (item) { return item.id === select.dataset.projStatus; });
+        if (!project) return;
+        project.status = select.value;
+        project.updatedAt = new Date().toISOString();
+        S.saveProjects(projects);
+        select.className = "status-select status-" + select.value;
+        ctx.toast("Status atualizado para " + select.value);
+        ctx.render();
+      });
+    });
+    container.querySelectorAll("[data-copy-link]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        const project = S.getProjects().find(function (item) { return item.id === button.dataset.copyLink; });
+        if (project) ctx.copyText(S.buildClientUrl(project), "Link do cliente copiado!");
+      });
+    });
+  }
+
+  function renderObraRow(p, sub, client) {
     return (
       '<div class="admin-row">' +
       '<div class="admin-row-main">' +
       '<div class="admin-row-title">' +
       '<span class="key-pill">' + esc(p.chave) + "</span>" +
-      '<span class="admin-row-name">' + esc(p.empreendimento) + "</span>" +
+      '<a class="admin-row-name project-name-link" href="#/empreendimento/' + esc(encodeURIComponent(p.id)) + '">' + esc(p.empreendimento) + "</a>" +
       (sub ? subBadges(sub) : "") +
       "</div>" +
       '<div class="admin-row-meta">' +
-      "<span>" + esc(p.proprietario || "Sem construtora") + "</span>" +
+      (p.proprietario && (!client || p.proprietario !== client.nome) ? "<span>" + esc(p.proprietario) + "</span>" : "") +
+      (client ? "<span>Cliente: " + esc(client.nome) + "</span>" : "") +
       (p.cidadeUf ? "<span>" + esc(p.cidadeUf) + "</span>" : "") +
       (p.responsavel ? "<span>Resp.: " + esc(p.responsavel) + "</span>" : "") +
       (sub ? "<span>Briefing em " + esc(S.formatDate(sub.geradoEm)) + "</span>" : "") +
@@ -129,8 +151,8 @@
       (sub
         ? '<button type="button" class="btn-secondary-sm is-strong" data-view-sub="' + esc(sub.id) + '">Ver briefing</button>'
         : '<button type="button" class="btn-secondary-sm" data-copy-link="' + esc(p.id) + '">Copiar link</button>') +
-      '<a class="btn-edit-link admin-open-link" href="' + esc(S.buildClientUrl(p)) + '" target="_blank" rel="noopener">Abrir</a>' +
-      '<button type="button" class="btn-link-danger" data-del-proj="' + esc(p.id) + '">Excluir</button>' +
+      '<a class="btn-secondary-sm admin-open-link" href="' + esc(S.buildClientUrl(p)) + '" target="_blank" rel="noopener" aria-label="Abrir formulário do briefing em nova aba">Abrir <span aria-hidden="true">↗</span></a>' +
+      deleteButton("data-del-proj", p.id, "Excluir obra") +
       "</div>" +
       "</div>"
     );
@@ -147,7 +169,7 @@
       '<div class="admin-row">' +
       '<div class="admin-row-main">' +
       '<div class="admin-row-title">' +
-      (keyOf(s) ? '<span class="key-pill is-muted">' + esc(keyOf(s)) + "</span>" : "") +
+      (S.briefingKey(s) ? '<span class="key-pill is-muted">' + esc(S.briefingKey(s)) + "</span>" : "") +
       '<span class="admin-row-name">' + esc(o.empreendimento || "Empreendimento sem nome") + "</span>" +
       subBadges(s) +
       "</div>" +
@@ -159,12 +181,12 @@
       "</div>" +
       '<div class="admin-row-actions">' +
       '<button type="button" class="btn-secondary-sm is-strong" data-view-sub="' + esc(s.id) + '">Ver briefing</button>' +
-      '<button type="button" class="btn-secondary-sm" data-create-from="' + esc(s.id) + '">Criar obra</button>' +
+      '<button type="button" class="btn-secondary-sm" data-create-from="' + esc(s.id) + '">Cadastrar obra</button>' +
       (options
         ? '<select class="status-select link-select" data-link-sub="' + esc(s.id) + '" aria-label="Vincular a uma obra">' +
           '<option value="">Vincular a…</option>' + options + "</select>"
         : "") +
-      '<button type="button" class="btn-link-danger" data-del-sub="' + esc(s.id) + '">Excluir</button>' +
+      deleteButton("data-del-sub", s.id, "Excluir briefing") +
       "</div>" +
       "</div>"
     );
@@ -173,40 +195,42 @@
   function renderObras() {
     const projects = S.getProjects();
     const subs = S.getSubmissions();
-    const byKey = latestByKey(subs);
+    const clients = new Map(S.getClients().map(function (client) { return [client.id, client]; }));
+    const byKey = S.latestBriefingsByKey(subs);
     const knownKeys = {};
     projects.forEach(function (p) { knownKeys[String(p.chave || "").toUpperCase()] = true; });
     const q = searchQuery.trim().toLowerCase();
 
     const filtered = projects.filter(function (p) {
       const matchStatus = statusFilter === "Todos" || p.status === statusFilter;
-      const hay = [p.chave, p.proprietario, p.empreendimento, p.cidadeUf, p.responsavel].join(" ").toLowerCase();
+      const client = clients.get(p.clientId);
+      const hay = [p.chave, p.proprietario, p.empreendimento, p.cidadeUf, p.responsavel, client && client.nome].join(" ").toLowerCase();
       return matchStatus && (!q || hay.indexOf(q) !== -1);
     });
 
     const orphans = subs.filter(function (s) {
-      if (knownKeys[keyOf(s)]) return false;
+      if (knownKeys[S.briefingKey(s)]) return false;
       if (statusFilter !== "Todos" && statusFilter !== "Recebido") return false;
       const o = s.obra || {};
-      const hay = [keyOf(s), o.proprietario, o.empreendimento, o.cidadeUf].join(" ").toLowerCase();
+      const hay = [S.briefingKey(s), o.proprietario, o.empreendimento, o.cidadeUf].join(" ").toLowerCase();
       return !q || hay.indexOf(q) !== -1;
     });
 
     const orphanHtml = orphans.length
       ? '<div class="orphan-block">' +
         '<h2 class="section-label">Sem obra vinculada <span class="filter-count">' + orphans.length + "</span></h2>" +
-        '<p class="orphan-hint">Briefings enviados sem chave ou com uma chave que não está cadastrada. Vincule a uma obra ou crie uma obra a partir dele.</p>' +
+        '<p class="orphan-hint">Vincule a ficha a uma obra existente ou cadastre a obra escolhendo um cliente.</p>' +
         '<div class="admin-list">' + orphans.map(function (s) { return renderOrphanRow(s, projects); }).join("") + "</div>" +
         "</div>"
       : "";
 
     const rowsHtml = filtered.length
-      ? filtered.map(function (p) { return renderObraRow(p, byKey[String(p.chave || "").toUpperCase()]); }).join("")
+      ? filtered.map(function (p) { return renderObraRow(p, byKey.get(String(p.chave || "").trim().toUpperCase()), clients.get(p.clientId)); }).join("")
       : '<div class="admin-empty">Nenhuma obra encontrada com este filtro.</div>';
 
     return (
       '<div class="admin-toolbar">' +
-      '<input type="search" class="input admin-search" id="projSearch" placeholder="Buscar obra ou chave..." value="' + esc(searchQuery) + '" />' +
+      '<input type="search" class="input admin-search" id="projSearch" placeholder="Buscar obra, chave ou cliente..." value="' + esc(searchQuery) + '" />' +
       '<div class="segmented admin-filter">' +
       ["Todos", "Aguardando", "Recebido", "Aprovado"]
         .map(function (st) {
@@ -235,10 +259,15 @@
     const detailKicker = document.getElementById("detailKicker");
     const detailTitle = document.getElementById("detailTitle");
     const detailBody = document.getElementById("detailBody");
+    const detailActions = document.getElementById("detailActions");
     if (!detailModal || !detailBody) return;
 
     if (detailKicker) detailKicker.textContent = (sub.acesso && sub.acesso.chave ? sub.acesso.chave + " · " : "") + S.formatDate(sub.geradoEm);
     if (detailTitle) detailTitle.textContent = o.empreendimento || "Detalhes do Briefing";
+    const project = S.findProjectByKey(S.briefingKey(sub));
+    detailActions.hidden = !project;
+    detailActions.innerHTML = project ? projectBriefingControls(project) : "";
+    bindProjectControls(detailActions, ctx);
 
     const unitBlocks = (sub.unidades || [])
       .map(function (u) {
@@ -347,6 +376,7 @@
       "</div>";
 
     detailModal.hidden = false;
+    detailBody.parentElement.scrollTop = 0;
 
     const btnDetailPrint = document.getElementById("btnDetailPrint");
     if (btnDetailPrint) btnDetailPrint.addEventListener("click", function () { global.print(); });
@@ -409,31 +439,16 @@
       });
     });
 
-    mount.querySelectorAll("[data-proj-status]").forEach(function (sel) {
-      sel.addEventListener("change", function () {
-        const list = S.getProjects();
-        list.forEach(function (p) {
-          if (p.id === sel.dataset.projStatus) {
-            p.status = sel.value;
-            p.updatedAt = new Date().toISOString();
-          }
-        });
-        S.saveProjects(list);
-        ctx.toast("Status atualizado para " + sel.value);
-        ctx.render();
-      });
-    });
-
-    mount.querySelectorAll("[data-copy-link]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        const proj = S.getProjects().find(function (p) { return p.id === btn.dataset.copyLink; });
-        if (proj) ctx.copyText(S.buildClientUrl(proj), "Link do cliente copiado!");
-      });
-    });
+    bindProjectControls(mount, ctx);
 
     mount.querySelectorAll("[data-del-proj]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (!global.confirm("Remover esta obra? Se ela tiver briefing, ele continua salvo em \"Sem obra vinculada\".")) return;
+      btn.addEventListener("click", async function () {
+        const accepted = await global.EscalaDialogs.confirm(
+          "Excluir obra?",
+          "A obra será removida do cadastro. Se houver briefing, ele ficará em Sem obra vinculada.",
+          "Excluir obra"
+        );
+        if (!accepted) return;
         S.saveProjects(S.getProjects().filter(function (p) { return p.id !== btn.dataset.delProj; }));
         ctx.render();
       });
@@ -447,8 +462,13 @@
     });
 
     mount.querySelectorAll("[data-del-sub]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (!global.confirm("Excluir este briefing recebido?")) return;
+      btn.addEventListener("click", async function () {
+        const accepted = await global.EscalaDialogs.confirm(
+          "Excluir briefing?",
+          "A ficha recebida será removida deste navegador.",
+          "Excluir briefing"
+        );
+        if (!accepted) return;
         S.saveSubmissions(S.getSubmissions().filter(function (s) { return s.id !== btn.dataset.delSub; }));
         ctx.render();
       });
@@ -469,25 +489,19 @@
     mount.querySelectorAll("[data-create-from]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const sub = S.getSubmissions().find(function (s) { return s.id === btn.dataset.createFrom; });
-        if (!sub) return;
-        const o = sub.obra || {};
-        const chave = keyOf(sub) || S.nextProjectKey();
-        const list = S.getProjects();
-        list.unshift({
-          id: "proj_" + Date.now(),
-          chave: chave,
-          proprietario: o.proprietario || "",
-          empreendimento: o.empreendimento || "Obra sem nome",
-          cidadeUf: o.cidadeUf || "",
-          responsavel: "",
-          status: "Recebido",
-          obs: "Criada a partir do briefing recebido.",
-          updatedAt: new Date().toISOString()
+        if (sub) Clients.openDialog(ctx, { submission: sub });
+      });
+    });
+
+    mount.querySelectorAll("[data-link-client]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        const project = S.getProjects().find(function (p) { return p.id === button.dataset.linkClient; });
+        if (!project) return;
+        const briefings = S.latestBriefingsByKey(S.getSubmissions());
+        Clients.openDialog(ctx, {
+          project: project,
+          sourceBriefing: briefings.get(String(project.chave || "").trim().toUpperCase())
         });
-        S.saveProjects(list);
-        setSubKey(sub.id, chave);
-        ctx.toast("Obra " + chave + " criada.");
-        ctx.render();
       });
     });
 
@@ -506,7 +520,7 @@
             const list = S.getSubmissions();
             list.unshift(parsed);
             S.saveSubmissions(list);
-            if (keyOf(parsed)) markProjectReceived(keyOf(parsed), parsed.geradoEm);
+            if (S.briefingKey(parsed)) markProjectReceived(S.briefingKey(parsed), parsed.geradoEm);
             ctx.toast("Briefing importado com sucesso!");
             ctx.render();
           } catch (_) {
@@ -516,6 +530,64 @@
         reader.readAsText(file);
       });
     }
+  }
+
+  function renderProjectPage(encodedId) {
+    const heading = '<nav class="crumbs" aria-label="Caminho"><a href="#/">Painel</a><span aria-hidden="true">›</span><a href="#/clientes">Clientes</a><span aria-hidden="true">›</span><span>Empreendimento</span></nav>';
+    const project = S.getProjects().find(function (item) { return encodeURIComponent(item.id) === encodedId; });
+    if (!project) {
+      return {
+        title: "Empreendimento",
+        html: heading + '<h1 class="admin-title">Empreendimento não encontrado</h1><p class="admin-sub"><a href="#/briefing">Voltar para Obras</a></p>'
+      };
+    }
+
+    const client = S.findClient(project.clientId);
+    const key = String(project.chave || "").trim().toUpperCase();
+    const briefings = key ? S.getSubmissions().filter(function (briefing) {
+      return S.briefingKey(briefing) === key;
+    }).sort(function (a, b) {
+      return String(b.geradoEm || "").localeCompare(String(a.geradoEm || ""));
+    }) : [];
+    const latestWork = briefings[0] && briefings[0].obra || {};
+    const fields = [
+      ["Construtora ou proprietário", project.proprietario || latestWork.proprietario],
+      ["Tipo de construção", latestWork.tipoConstrucao],
+      ["Cidade / Estado", project.cidadeUf || latestWork.cidadeUf],
+      ["Endereço", latestWork.endereco],
+      ["Responsável Escala", project.responsavel],
+      ["Observação interna", project.obs]
+    ];
+    const workFields = fields.filter(function (field) { return field[1]; }).map(function (field) {
+      return '<div><dt>' + esc(field[0]) + '</dt><dd>' + esc(field[1]) + '</dd></div>';
+    }).join("");
+    const contact = client ? [client.contato, client.email, client.telefone].filter(Boolean) : [];
+    const history = briefings.map(function (briefing, index) {
+      return '<li class="project-briefing"><div><strong>' + (index === 0 ? "Ficha mais recente" : "Ficha anterior") + "</strong>" +
+        '<div class="admin-row-meta"><span>' + esc(S.formatDate(briefing.geradoEm)) + "</span>" + subBadges(briefing) + '</div></div>' +
+        '<button type="button" class="btn-secondary-sm is-strong" data-view-sub="' + esc(briefing.id) + '">Ver ficha</button></li>';
+    }).join("");
+
+    return {
+      title: project.empreendimento,
+      section: { bind: bindObras },
+      html: heading +
+        '<header class="module-head project-head"><div><span class="key-pill">' + esc(project.chave) + '</span>' +
+        '<h1 class="admin-title">' + esc(project.empreendimento) + '</h1></div></header>' +
+        '<div class="project-overview"><section class="project-panel"><h2 class="summary-title">Dados da obra</h2>' +
+        (workFields ? '<dl class="project-fields">' + workFields + '</dl>' : '<p class="admin-sub">Dados da obra ainda não informados.</p>') +
+        '</section><section class="project-panel"><h2 class="summary-title">Cliente</h2>' +
+        (client ? '<p class="project-client-name">' + esc(client.nome) + '</p>' : '<p class="admin-sub">Nenhum cliente vinculado.</p>') +
+        contact.map(function (value) { return '<p class="admin-sub">' + esc(value) + '</p>'; }).join("") +
+        '<button type="button" class="btn-secondary-sm project-link-client" data-link-client="' + esc(project.id) + '">' +
+        (client ? "Alterar cliente" : "Vincular cliente") + '</button></section></div>' +
+        '<section class="project-panel project-history"><h2 class="summary-title">Fichas recebidas</h2>' +
+        (history
+          ? '<ul class="project-briefings">' + history + '</ul>'
+          : '<p class="admin-sub">Nenhuma ficha recebida para esta obra.</p><div class="admin-row-actions project-link-client">' +
+            projectBriefingControls(project) + '</div>') +
+        "</section>"
+    };
   }
 
   function stat() {
@@ -550,10 +622,16 @@
 
   global.EscalaModules = global.EscalaModules || [];
   global.EscalaModules.push({
+    id: "empreendimento",
+    title: "Empreendimento",
+    system: true,
+    renderPage: renderProjectPage
+  });
+  global.EscalaModules.push({
     id: "briefing",
     order: 10,
     title: "Briefing Elétrico",
-    kicker: "Clientes",
+    kicker: "Obras",
     description: "Chaves das obras, links para o cliente e fichas recebidas.",
     stat: stat,
     activity: activity,
