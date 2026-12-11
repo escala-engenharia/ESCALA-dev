@@ -180,4 +180,6 @@ Os tipos com edifícios podem detalhar o edifício garagem e o zoneamento dos el
 
 O desenvolvimento acontece no repositório `escala-engenharia/ESCALA-dev`. Para publicar um commit revisado, execute [`publicar-pages.ps1`](publicar-pages.ps1) no PowerShell 7. O script envia os arquivos do site do commit atual para a branch `main` do repositório público `0KYR4/ESCALA`, que aciona o [workflow de GitHub Pages](.github/workflows/deploy-pages.yml).
 
-O formulário grava rascunhos e briefings no navegador com `localStorage`. Para KMZ/KML e arquivos de arquitetura, a versão atual registra nome, tamanho e tipo. O envio do conteúdo dos arquivos e o compartilhamento de registros entre navegadores dependem de uma integração de armazenamento.
+O painel publicado inclui a base do TIME C – GERAL e a cópia dos cadastros de 11/12/2026. Os cartões **Cronograma** e **Equipe** estão disponíveis na página inicial do painel. A publicação é estática e qualquer pessoa com o endereço pode consultar esses dados.
+
+O formulário grava rascunhos e briefings no navegador com `localStorage`. Para KMZ/KML e arquivos de arquitetura, a versão atual registra nome, tamanho e tipo. Novas edições no painel e no Gantt ficam no navegador. O envio do conteúdo dos arquivos e a sincronização entre navegadores dependem de uma integração de armazenamento.
