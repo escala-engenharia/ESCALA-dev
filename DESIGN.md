@@ -65,7 +65,7 @@ rounded:
 ## 1. Visual Theme & Atmosphere
 - **Mood & Density:** Calmo, preciso, silencioso e editorial — inspirado diretamente nos configuradores de produto da Apple (*Apple Store Configurator*), mas vestido com a assinatura cromática institucional da **Escala Engenharia**.
 - **Design Philosophy:** O cliente não está preenchendo um ERP nem um painel administrativo; ele está configurando as especificações elétricas de um empreendimento em etapas curtas, com muito respiro, foco único por tela e linguagem clara.
-- **Anti-Dashboard Rule:** Zero barra lateral fixa, zero widgets de KPI, zero caixas aninhadas sem necessidade.
+- **Formulário de briefing:** Manter o fluxo sem barra lateral fixa e com uma hierarquia simples. Os indicadores de gestão ficam no painel da Equipe.
 
 As páginas do portal fazem uma transição de opacidade de 420 ms. Nas telas do painel, o conteúdo entra com um deslocamento curto e o cabeçalho permanece no lugar. O Cronograma e suas vistas Árvore, Por pessoa e Workload usam apenas opacidade para manter a grade fixa. Com movimento reduzido, a troca de página continua visível em 360 ms, só com opacidade.
 
@@ -208,12 +208,15 @@ Os tipos com edifícios podem detalhar o edifício garagem e o zoneamento dos el
 
 ### Cabeçalho das páginas e equipe
 
-- Ver a regra de cabeçalho de página na seção 5: data, título e descrição ficam na mesma posição em todas as páginas do painel, ajustados só por `--module-head-gap`.
+- O cabeçalho de cada página do painel começa pelo título, conforme a regra da seção 5.
 - A página inicial do painel cumprimenta pelo nome ("Bom dia, Adriano.") quando a pessoa se identificou em **Configurações → Aparência → Você**. A escolha fica no `localStorage` (`escala_eu`).
+- O perfil em **Equipe** mostra indicadores das tarefas de execução atribuídas à pessoa no Gantt. Fases, agrupamentos, modelos, ausências e fases inativas ficam fora da contagem. **Em aberto** inclui **Em atraso**, seguindo a data de referência do cronograma.
+- **Tempo médio até concluir** usa os dias corridos entre a data de início do Gantt e a conclusão registrada. Concluir no mesmo dia conta como zero, e a amostra usa somente tarefas concluídas com datas válidas em ordem. Mostrar quantas conclusões entraram na média. Esse intervalo depende das datas do cronograma. A medição de horas trabalhadas depende de apontamento.
+- Em **Atribuições no Gantt**, cada tarefa de execução concluída mostra seu tempo até concluir. **Tarefas em paralelo** agrupa as tarefas concluídas por períodos em que suas datas coincidem, incluindo o dia de início e o dia da conclusão. Cada tarefa abre no Gantt.
 
 ### Aniversários
 
-- Em **Equipe**, cada pessoa tem o campo **Aniversário**, com dia e mês (`dd/mm`) e sem ano. Fica salvo como `aniversario: "MM-DD"` na lista da equipe (`escala_equipe_v1`). Quem faz aniversário em 29/02 comemora em 28/02 nos anos não bissextos.
+- O perfil individual em **Equipe** tem o campo **Aniversário**, com dia e mês (`dd/mm`) e sem ano. Fica salvo como `aniversario: "MM-DD"` na lista da equipe (`escala_equipe_v1`). Quem faz aniversário em 29/02 comemora em 28/02 nos anos não bissextos.
 - No dia, o painel abre uma vez por navegador com a celebração (`core/aniversario.js`): o logo da Escala com chapéu de festa, confetes nas cores da marca e um cartão branco. O aniversariante vê "Feliz aniversário, Nome!", e o resto da equipe vê "Hoje é aniversário de Nome!", com o lembrete de dar os parabéns. Depois, só uma frase com 🎂 fica embaixo do cumprimento na página inicial.
 - Em **Configurações → Aparência → Você** há o botão **Ver abertura de aniversário**, para pré-visualizar.
 - Para as datas chegarem aos outros navegadores, elas precisam entrar no `team` de `core/dados-publicados.js`, que é público. A junção dos dados publicados é campo a campo, para uma data publicada não ser apagada em quem já tinha a pessoa salva.
