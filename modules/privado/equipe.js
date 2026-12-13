@@ -240,6 +240,11 @@ function renderDashboard(person, tasks, data, stages) {
     bindBirthday(mount, ctx);
     const toolbar = mount.querySelector('.equipe-filters');
     const cards = mount.querySelector('#equipeWorks');
+    function filterCards(status) {
+      cards.innerHTML = renderWorkGroups(groups, status);
+      window.EscalaUI?.mount(cards);
+    }
+    if (window.EscalaUI?.filters(toolbar, 'status', filterCards)) return;
     toolbar.addEventListener('click', event => {
       const button = event.target.closest('button[data-status]');
       if (!button || button.getAttribute('aria-pressed') === 'true') return;
@@ -250,8 +255,7 @@ function renderDashboard(person, tasks, data, stages) {
         tab.classList.toggle('active', tab === button);
       });
       motion.slideSegment(toolbar, previous);
-      cards.innerHTML = renderWorkGroups(groups, button.dataset.status);
-      window.EscalaUI?.mount(cards);
+      filterCards(button.dataset.status);
     });
   };
   return {

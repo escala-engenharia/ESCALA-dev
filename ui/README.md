@@ -7,9 +7,10 @@ O site continua estático. Para abrir o portal, sirva a raiz do repositório por
 `controles.jsx` monta os componentes do Vítrea 1.1 em pequenos pontos da página. A Escala mantém as rotas, os dados, as ações e a validação.
 
 - `Button` e `Card` atendem às ações e aos cartões do painel. Os links preservam seus destinos.
-- `Segments` atende às escolhas curtas, `Switch` aos equipamentos e `Select` à identificação em Configurações.
+- `Segments` atende às escolhas curtas e aos filtros de status com contagem. `Switch` controla os equipamentos e `Select` a identificação em Configurações.
+- `Glass` compõe as barras de navegação, as etapas do Briefing, a entrada da chave, os controles de importação e a superfície das buscas. Cada busca mantém o próprio campo de edição porque a tela filtra os registros durante a digitação e restaura o cursor.
 - As buscas, as opções descritivas, os campos de arquivo e as células editáveis do cronograma conservam os comportamentos próprios.
-- `core/controles.css` adapta as cores e medidas ao portal. A barra do Gantt vive em uma árvore DOM isolada e usa os estilos em `modules/privado/gantt-semanal.css`.
+- `core/controles.css` adapta as medidas ao portal. `core/superficies.css` mantém as cores, os estados e o acabamento consistentes. A barra do Gantt vive em uma árvore DOM isolada, por isso importa esse arquivo também, após `modules/privado/gantt-semanal.css`.
 
 Monte os controles antes de registrar eventos em uma tela nova. O elemento `escala-ui` desmonta o componente quando sai do documento. Se o pacote não carregar, a marcação base continua disponível.
 

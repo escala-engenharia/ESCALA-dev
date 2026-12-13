@@ -1540,10 +1540,11 @@
       : '<div class="key-entry-card">' +
         '<label class="field-label" for="inputProjectKey">Chave do empreendimento <span class="field-hint">Ex. teste: ESC-DEMO</span></label>' +
         '<div class="key-entry-row">' +
-        '<input id="inputProjectKey" class="input" type="text" placeholder="Digite a chave recebida da Escala" />' +
+        '<input id="inputProjectKey" class="input" type="text" placeholder="Digite a chave recebida"' +
+        (keyInputError ? ' aria-invalid="true" aria-describedby="projectKeyError"' : "") + ' />' +
         '<button type="button" class="btn-primary" id="btnValidateKey">Validar chave</button>' +
         "</div>" +
-        (keyInputError ? '<p class="key-error">' + esc(keyInputError) + "</p>" : "") +
+        (keyInputError ? '<p class="key-error" id="projectKeyError" role="alert">' + esc(keyInputError) + "</p>" : "") +
         '<div style="margin-top:14px">' +
         '<button type="button" class="text-link-subtle" id="btnStartFree">Continuar sem chave (preenchimento livre) →</button>' +
         "</div>" +
@@ -1724,6 +1725,7 @@
         '<span class="step-pill-index">' + number + '</span> <span>' + esc(st.short) + '</span></button>';
     }).join("");
 
+    window.EscalaUI?.steps(stepPills);
     btnPrev.disabled = state.step === 0;
     btnNext.style.display = "inline-flex";
   }
@@ -2310,51 +2312,55 @@
         activeCandidate = null;
         keyInputError = "";
         render();
+        document.getElementById("inputProjectKey").focus();
       });
     }
 
     const inputProjectKey = document.getElementById("inputProjectKey");
     const btnValidateKey = document.getElementById("btnValidateKey");
+    function showKeyError(message) {
+      keyInputError = message;
+      const typed = inputProjectKey.value;
+      render();
+      const next = document.getElementById("inputProjectKey");
+      next.value = typed;
+      next.focus();
+      next.select();
+    }
+
+    function confirmKey(candidate) {
+      activeCandidate = candidate;
+      keyInputError = "";
+      render();
+      const confirm = document.getElementById("btnConfirmProject");
+      confirm.focus({ preventScroll: true });
+      confirm.closest(".confirm-card").scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+
     function handleValidateKey() {
       if (!inputProjectKey) return;
       const raw = inputProjectKey.value.trim();
       if (!raw) {
-        keyInputError = "Digite uma chave ou clique em continuar sem chave.";
-        render();
-        return;
+        return showKeyError("Digite uma chave ou clique em continuar sem chave.");
       }
       const upper = raw.toUpperCase();
       const foundProj = S.findProjectByKey(upper);
       if (foundProj) {
-        activeCandidate = {
+        return confirmKey({
           chave: foundProj.chave,
           proprietario: foundProj.proprietario || "",
           empreendimento: foundProj.empreendimento || "",
           cidadeUf: foundProj.cidadeUf || ""
-        };
-        keyInputError = "";
-        render();
-        return;
+        });
       }
-      if (BUILTIN_KEYS[upper]) {
-        activeCandidate = BUILTIN_KEYS[upper];
-        keyInputError = "";
-        render();
-        return;
-      }
+      if (BUILTIN_KEYS[upper]) return confirmKey(BUILTIN_KEYS[upper]);
       let token = raw;
       if (raw.indexOf("?k=") !== -1) {
         token = raw.split("?k=")[1].split("&")[0];
       }
       const decoded = decodeKeyPayload(token);
-      if (decoded) {
-        activeCandidate = decoded;
-        keyInputError = "";
-        render();
-        return;
-      }
-      keyInputError = "Chave não localizada. Confira com a equipe da Escala ou teste com ESC-DEMO.";
-      render();
+      if (decoded) return confirmKey(decoded);
+      showKeyError("Chave não localizada. Confira com a equipe da Escala ou teste com ESC-DEMO.");
     }
     if (btnValidateKey) {
       btnValidateKey.addEventListener("click", handleValidateKey);

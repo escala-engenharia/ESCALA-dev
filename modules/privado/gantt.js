@@ -421,7 +421,7 @@
         label: "Gantt da equipe",
         icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h8m-4 6h10m-6 6h8M4 3v18"/></svg>',
         render: function () {
-          return '<iframe class="gantt-team-frame" src="modules/privado/gantt-semanal.html?v=20261213-2" title="Gantt semanal da equipe"></iframe>' +
+          return '<iframe class="gantt-team-frame" src="modules/privado/gantt-semanal.html?v=20261213-3" title="Gantt semanal da equipe"></iframe>' +
             '<div class="gantt-horizontal-bar"><div class="gantt-horizontal-scroll" role="region" tabindex="0" aria-label="Rolagem horizontal do Gantt"><div></div></div></div>';
         }
       },

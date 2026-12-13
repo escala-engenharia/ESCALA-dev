@@ -2324,7 +2324,7 @@ function mountGanttHeader(frame) {
   const shadow = pinnedHead.attachShadow({ mode: 'open' });
   window.parent.EscalaMotion?.applyTo(pinnedHead);
   const styles = [];
-  for (const file of ['../../styles.css?v=20261211-30', 'gantt-utilitarios.css', 'gantt-semanal.css?v=20261213-2']) {
+  for (const file of ['../../styles.css?v=20261211-30', 'gantt-utilitarios.css', 'gantt-semanal.css?v=20261213-3', '../../core/superficies.css?v=20261213-3']) {
     const link = hostDocument.createElement('link');
     link.rel = 'stylesheet';
     link.href = new URL(file, window.location.href).href;
@@ -2384,6 +2384,7 @@ function mountGanttHeader(frame) {
       host.removeEventListener('resize', position);
     };
     panel.addEventListener('beforetoggle', event => {
+      button.setAttribute('aria-expanded', String(event.newState === 'open'));
       if (event.newState !== 'open') return stop();
       position();
       host.addEventListener('scroll', position, { passive: true });

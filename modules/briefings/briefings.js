@@ -242,7 +242,7 @@
         .join("") +
       "</div>" +
       '<div class="toolbar-actions">' +
-      '<label class="btn-secondary btn-compact file-btn-wrap">Importar .JSON<input type="file" id="importJsonInput" accept=".json,application/json" /></label>' +
+      '<label class="btn-secondary btn-compact file-btn-wrap"><svg aria-hidden="true" class="escala-icon"><use href="assets/icones.svg#arquivo"/></svg>Importar .JSON<input type="file" id="importJsonInput" accept=".json,application/json" /></label>' +
       '<button type="button" class="btn-primary btn-compact" id="btnOpenNewProj">+ Nova obra</button>' +
       "</div>" +
       "</div>" +
@@ -436,7 +436,13 @@
       });
     }
 
-    mount.querySelectorAll("[data-status-filter]").forEach(function (btn) {
+    const statusBar = mount.querySelector(".admin-filter");
+    const glassFilters = global.EscalaUI?.filters(statusBar, "statusFilter", function (value) {
+      if (statusFilter === value) return;
+      statusFilter = value;
+      ctx.render();
+    });
+    if (!glassFilters) mount.querySelectorAll("[data-status-filter]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         if (statusFilter === btn.dataset.statusFilter) return;
         const motion = global.EscalaMotion;

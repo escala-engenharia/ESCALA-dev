@@ -1,0 +1,322 @@
+/* Cores, relevo e resposta comuns ao portal e à barra isolada do cronograma. */
+:root, :host {
+  --edge: rgb(15 35 94 / .13);
+  --control-edge: rgb(15 35 94 / .18);
+  --rail: #eef1f5;
+  --secondary-ink: #565f71;
+  --selection: #e7f4f0;
+  --selection-edge: rgb(23 103 102 / .20);
+  --surface-ring: inset 0 1px 0 #fffe, inset 0 0 0 1px var(--edge);
+  --surface-shadow: 0 1px 2px rgb(15 35 94 / .04), 0 4px 14px rgb(15 35 94 / .035);
+  --float-shadow: 0 1px 3px rgb(15 35 94 / .09), 0 10px 32px rgb(15 35 94 / .10);
+  --selected-shadow: inset 0 1px 0 #fffc, inset 0 0 0 1px var(--selection-edge), 0 1px 3px rgb(15 35 94 / .05);
+  --focus-shadow: 0 0 0 3px rgb(23 103 102 / .14);
+  --control-radius: 13px;
+  --panel-radius: 18px;
+  --ease-control: 160ms cubic-bezier(.2,.7,.3,1);
+}
+
+.escala-icon {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+  flex: none;
+  color: var(--brand-teal);
+}
+
+/* O desfoque do cabeçalho fixo segue contínuo atrás da barra do Gantt. */
+.site-header, .action-bar {
+  border-color: var(--edge);
+  box-shadow: 0 2px 10px rgb(15 35 94 / .03);
+}
+.site-header.is-joined { box-shadow: none }
+.brand-tag { color: var(--brand-navy); font-weight: 650 }
+:where(.admin-topnav:not([popover]), .home-nav, .admin-menu-toggle, .step-pills, .module-tabs, .file-btn-wrap, .key-entry-card, .confirm-card) {
+  position: relative;
+  isolation: isolate;
+}
+escala-ui.escala-glass {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.escala-glass .rail-surface.lg-glass, .escala-search .search-surface.lg-glass {
+  --lg-glass: var(--glass-bg);
+  --lg-edge: var(--edge);
+  --lg-drop: rgb(15 35 94 / .06);
+  border-radius: inherit;
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--surface-ring);
+}
+.escala-glass .rail-surface { width: 100%; height: 100% }
+.admin-topnav:not([popover]), .home-nav {
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--rail);
+}
+.admin-topnav a:not(.admin-home-link), .admin-topnav:popover-open .admin-home-link,
+.home-nav a.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  min-height: 34px;
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: inherit;
+  color: var(--secondary-ink);
+  transition: color var(--ease-control), background var(--ease-control), box-shadow var(--ease-control);
+}
+.site-header .admin-topnav a.active,
+.site-header .step-pills .step-pill.active,
+.module-tabs a.active,
+.segmented button.active,
+.w-views :is([aria-pressed="true"], [aria-current="page"]) {
+  background: var(--selection);
+  box-shadow: var(--selected-shadow);
+  color: var(--brand-teal);
+  border-color: transparent;
+}
+.admin-menu-toggle { border-radius: 50%; color: var(--brand-teal) }
+.admin-menu-toggle:has(+ :popover-open) { box-shadow: var(--selected-shadow) }
+.admin-topnav:popover-open { isolation: isolate; border: 0; background: var(--canvas); padding: 6px; border-radius: var(--panel-radius) }
+.admin-topnav:popover-open a:not(.admin-home-link), .admin-topnav:popover-open .admin-home-link {
+  border-radius: var(--control-radius);
+  padding: 10px 12px;
+  gap: 12px;
+  font-size: 14px;
+  min-height: 44px;
+}
+.admin-topnav:popover-open a:last-child { margin-top: 4px; border-top: 1px solid var(--divider); border-top-left-radius: 0; border-top-right-radius: 0 }
+:where(.admin-topnav, .home-nav, .module-tabs) a:focus-visible,
+.admin-menu-toggle:focus-visible, .file-btn-wrap:focus-within {
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .site-header :is(.admin-topnav a, .step-pill):not(.active):hover,
+  .module-tabs a:not(.active):hover, .admin-menu-toggle:hover, .file-btn-wrap:hover { background: var(--surface-selected); color: var(--brand-teal) }
+}
+@media (min-width: 681px) {
+  .admin-page .header-inner, .header-inner:has(.home-nav) { padding-block: 8px }
+}
+@media (min-width: 681px) and (max-width: 989px) {
+  .admin-page .header-inner { gap: 8px; padding-inline: 14px }
+  .admin-topnav .escala-icon { display: none }
+  .admin-topnav a:not(.admin-home-link) { padding: 6px 8px; font-size: 12px }
+}
+@media (max-width: 680px) {
+  .home-nav a.step-pill { min-height: 34px; padding: 6px 10px; font-size: 12px }
+  .admin-menu-toggle { width: 38px; height: 38px }
+}
+@media (max-width: 480px) {
+  .home-nav a.step-pill { gap: 4px; padding-inline: 8px }
+}
+
+/* A superfície segura o conteúdo. Dentro das listas, um único divisor por linha. */
+.admin-list, .client-row, .project-panel, .gantt-wrap, .equipe-list, .equipe-work,
+.module-card:not(.is-placeholder), .choice-card:not(.selected), .font-option:not([aria-pressed=true]) {
+  border-color: var(--edge);
+  box-shadow: var(--surface-shadow);
+}
+.admin-list, .client-row, .project-panel, .equipe-list, .module-card:not(.is-placeholder) {
+  border-radius: var(--panel-radius);
+}
+.admin-sub, .admin-row-meta, .module-desc, .module-detail, .step-subtitle, .section-desc, .field-hint, .choice-desc {
+  color: var(--secondary-ink);
+}
+.module-surface .module-icon {
+  position: absolute;
+  top: 22px;
+  left: 24px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--control-radius);
+  background: var(--selection);
+  box-shadow: var(--selected-shadow);
+}
+.module-icon .escala-icon { width: 23px; height: 23px }
+.module-surface :is(.module-kicker,.module-title) { padding-left: 56px; padding-right: 62px }
+.module-surface .module-kicker { line-height: 16px }
+.module-surface .module-title { margin-top: -3px; line-height: 24px }
+.module-surface .module-desc { margin-top: 5px }
+.module-surface .module-go { font-size: 12px; color: var(--brand-teal) }
+.module-card .module-stat strong { font-variant-numeric: tabular-nums }
+@media (max-width: 680px) {
+  .module-surface .module-icon { left: 16px; top: 16px; width: 40px; height: 40px }
+  .module-surface :is(.module-kicker,.module-title) { padding-left: 50px }
+  .module-surface .module-title { padding-right: 0 }
+}
+
+/* Busca controlada, escolhas e campos com a mesma indicação de foco. */
+escala-ui.escala-search { display: block; border-radius: var(--radius-pill); min-width: 0 }
+.admin-toolbar .escala-search:has(#projSearch) { max-width: none }
+.escala-search .search-surface.lg-glass {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px;
+  background-color: var(--canvas);
+  box-shadow: inset 0 0 0 1px var(--control-edge), var(--surface-shadow);
+  transition: box-shadow var(--ease-control);
+}
+.escala-search .search-slot { display: block; flex: 1; min-width: 0 }
+.escala-search input.admin-search.input {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding: 0;
+  height: 44px;
+  min-height: 0;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  box-shadow: none;
+  outline: 0;
+  border-radius: 0;
+}
+.escala-search .search-surface.lg-glass:focus-within, .w-command-bar .w-search:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--brand-teal), var(--focus-shadow);
+  outline: none;
+}
+.field :is(.input, .textarea, .select), .choice-card, .font-option {
+  border-radius: var(--control-radius);
+  transition: border-color var(--ease-control), background-color var(--ease-control), box-shadow var(--ease-control);
+}
+.field :is(.input,.textarea,.select):not(:focus,:invalid,[aria-invalid=true]) { border-color: var(--control-edge) }
+.field :is(.input,.textarea,.select):focus { border-color: var(--brand-teal); box-shadow: var(--focus-shadow) }
+.choice-card.selected, .font-option[aria-pressed=true] { background: var(--surface-selected) }
+.segmented, .briefing-header .step-pills, .escala-segments .lg-segmented {
+  background: var(--rail);
+  border-radius: var(--control-radius);
+  box-shadow: var(--surface-ring);
+}
+.segmented :is(button,a), .step-pills .step-pill, .segment-slide { border-radius: 10px }
+.escala-segments .lg-segmented {
+  --lg-segment-thumb: var(--selection);
+  --lg-segment-label: var(--secondary-ink);
+}
+.escala-segments .lg-segmented-thumb { box-shadow: var(--selected-shadow) }
+.escala-segments [aria-checked=true] .lg-tab-text { color: var(--brand-teal) }
+.escala-segments.escala-filters { width: min(100%, 540px); max-width: 100%; overflow-clip-margin: 6px }
+.escala-filters:has([data-status]) { margin-bottom: 16px }
+.admin-toolbar:has(#projSearch) .escala-filters { grid-row: 2; grid-column: 1 / -1; order: 4; flex: 1 0 100% }
+.escala-filters .filter-count { margin-left: 3px; color: var(--brand-teal); font-variant-numeric: tabular-nums; opacity: 1 }
+@container (max-width: 480px) {
+  .escala-filters .lg-segmented { --lg-tab-height: 50px }
+  .escala-filters .lg-tab-text { font-size: 12px; padding-inline: 0 }
+  .escala-filters .filter-label { display: flex; flex-direction: column; gap: 2px; line-height: 15px }
+  .escala-filters .filter-count { margin: 0; font-size: 11px; line-height: 13px }
+}
+@container (max-width: 335px) {
+  .escala-filters .lg-tab-text { font-size: 11px }
+}
+.briefing-header .step-pills { padding: 3px; gap: 0 }
+.briefing-header .step-pill { color: var(--secondary-ink) }
+.briefing-header .step-pill.done { color: var(--brand-teal) }
+@media (min-width: 769px) {
+  .briefing-header .header-inner { padding-block: 9px }
+  .briefing-header .step-pill { padding-inline: clamp(6px, 1vw, 12px) }
+}
+@media (max-width: 480px) {
+  .briefing-header .step-pill { min-height: 42px; padding: 4px 0; font-size: 11.5px }
+  .briefing-header .header-inner { gap: 4px; padding-bottom: 5px }
+}
+.file-btn-wrap { justify-content: center; gap: 7px; box-shadow: var(--surface-shadow); color: var(--brand-navy) }
+escala-ui .escala-button.btn-ghost { color: var(--brand-teal); min-height: 40px; padding: 8px 14px; font-size: 14px; background-color: var(--surface-selected) }
+escala-ui .btn-ghost:disabled { color: var(--secondary-ink); cursor: default }
+
+/* As duas entradas públicas usam a mesma sequência numerada. */
+.home-pillars, .welcome-steps { border-color: var(--edge) }
+.home-pillars > div, .welcome-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 2px 12px;
+  align-items: start;
+  text-align: left;
+}
+.home-pillar-num, .welcome-num {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  height: 34px;
+  grid-row: 1 / 3;
+  border-radius: 11px;
+  color: var(--brand-teal);
+  background: var(--selection);
+  box-shadow: var(--selected-shadow);
+  font-size: 12px;
+}
+.home-pillar-title, .welcome-row-title {
+  font-size: 15px;
+  color: var(--brand-navy);
+  font-weight: 650;
+  margin: 0 0 2px;
+}
+.home-pillar-desc, .welcome-row-desc { font-size: 13.5px; line-height: 1.48; color: var(--secondary-ink) }
+.key-entry-card, .confirm-card { border-radius: var(--panel-radius); box-shadow: var(--surface-shadow) }
+.key-entry-card .field-label { color: var(--brand-navy); flex-wrap: wrap }
+.key-entry-row .input { min-width: 0; background-color: var(--canvas); border-color: var(--control-edge) }
+.key-entry-row .input::placeholder { text-transform: none; font-weight: 400; letter-spacing: 0 }
+.key-entry-row .input[aria-invalid=true] { border-color: #b42318 }
+#btnStartFree, #btnSwitchKey { color: var(--brand-teal); font-weight: 600; line-height: 1.4 }
+@media (max-width: 680px) {
+  .home-pillars { padding-top: 20px; gap: 18px }
+  .home-pillars > div, .welcome-row { grid-template-columns: 30px minmax(0, 1fr); gap: 0 10px }
+  .welcome-num, .home-pillar-num { height: 30px }
+  .welcome-row-desc { font-size: 13px }
+  .confirm-card { scroll-margin-block: 64px 12px }
+  .confirm-card-head { padding: 10px 16px; gap: 6px 12px }
+  .confirm-card-head .confirm-kicker { flex: 1 1 145px; font-size: 11px; line-height: 1.4 }
+  .confirm-card .key-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere }
+  .confirm-card-body { padding: 14px 16px; gap: 10px }
+  .confirm-card-body .summary-v { overflow-wrap: anywhere }
+  .confirm-actions { padding: 0 16px 14px; gap: 8px }
+  #btnConfirmProject { padding-inline: 15px; font-size: 14px; width: 100% }
+  .key-entry-card { padding: 18px 16px 12px }
+  .key-entry-row .input { font-size: 16px }
+  #btnStartFree { width: 100%; min-height: 36px; text-align: center }
+}
+
+/* Flutuantes e ações secundárias. O texto das tabelas permanece sobre branco. */
+.admin-topnav:popover-open, .w-toolbar-popover, .w-tree-popover, .w-team-picker, .wl-task-tip, #wCtx {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--float-shadow);
+  border-color: var(--edge);
+  border-radius: var(--panel-radius);
+}
+.modal-sheet { border-radius: var(--panel-radius); border: 1px solid var(--edge); box-shadow: var(--float-shadow) }
+.modal-sheet .modal-head, .modal-sheet .modal-actions:last-child, .detail-header { border-color: var(--edge) }
+.modal-sheet .modal-head > :is([aria-label="Fechar"],[data-close]) { color: var(--brand-navy); background: var(--surface-soft); box-shadow: var(--surface-ring); border: 0 }
+.modal-sheet :is(.modal-title,.summary-title), .admin-row-title .project-name-link { color: var(--brand-navy) }
+.w-views :is(button,a)::after { display: none }
+.w-views :is(button,a) { border-radius: 10px; font-weight: 600; color: var(--secondary-ink) }
+.w-views :is(button,a):is([aria-pressed=true],[aria-current=page]) { color: var(--brand-teal) }
+.w-command-bar .w-search { border-radius: var(--radius-pill); background: var(--canvas); box-shadow: var(--surface-ring) }
+.w-command-bar .w-command { border-radius: 10px; color: var(--secondary-ink) }
+.w-command-bar .w-command:is([data-filtered], [aria-pressed=true], [aria-expanded=true]) { background: var(--selection); box-shadow: var(--selected-shadow) }
+#wScopeBtn { border-radius: 10px; box-shadow: var(--surface-ring) }
+#wScopeBtn[aria-expanded=true] { color: var(--brand-teal); background: var(--selection); box-shadow: var(--selected-shadow) }
+#wScopes button[aria-pressed=true], #wTeamChoices button[aria-pressed=true] { background: var(--selection) }
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) { --ease-control: 0s }
+}
+:root[data-motion="reduce"], :host([data-motion="reduce"]) { --ease-control: 0s }
+@media (forced-colors: active) {
+  .escala-search .search-surface { border: 1px solid CanvasText }
+  .escala-search .search-surface:focus-within, .w-command-bar .w-search:focus-within { outline: 2px solid Highlight }
+}

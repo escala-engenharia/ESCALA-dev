@@ -67,7 +67,9 @@ escala-ui .escala-switch:focus-visible {
   .motion-options .lg-segmented { --lg-tab-height: 48px }
   .motion-options .lg-tab-text { font-size: 12px }
 }
-.escala-person { width: min(100%, 320px) }
+.escala-person { width: min(100%, 320px); min-width: 0 }
+/* O brilho do canvas ultrapassa o botão. O menu é aberto fora dele. */
+.escala-person [role="combobox"] { overflow: clip; overflow-clip-margin: 8px }
 .escala-person [data-slot=select-label] { color: var(--ink); font: inherit }
 :root[data-motion="reduce"] escala-ui :is(.escala-button, .lg-switch, .lg-tab, .lg-segmented-thumb) {
   transition: none;

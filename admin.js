@@ -42,7 +42,7 @@
   function loadScheduleModules() {
     const tag = document.createElement("script");
     tag.type = "module";
-    tag.src = "modules/privado/index.js?v=20261213-2";
+    tag.src = "modules/privado/index.js?v=20261213-3";
     tag.onload = tag.onerror = function () {
       const waitingForSchedule = Object.hasOwn(scheduleModules, parseRoute().module);
       scheduleLoading = false;
@@ -105,6 +105,35 @@
   function getVisibleModules() {
     return MODULES.filter(function (mod) { return !mod.system; })
       .sort(function (a, b) { return (a.order || 50) - (b.order || 50); });
+  }
+
+  // A barra e o menu do celular compartilham os mesmos links. Só inclua os
+  // destinos que o painel conseguiu carregar, na ordem dos cartões.
+  function syncNavigation(route) {
+    const config = document.getElementById("navConfig");
+    for (const mod of getVisibleModules()) {
+      if (menu.querySelector('a[href="#/' + CSS.escape(mod.id) + '"]')) continue;
+      const link = document.createElement("a");
+      link.href = "#/" + mod.id;
+      link.textContent = mod.id === "briefing" ? "Briefing" : mod.title;
+      menu.insertBefore(link, config);
+    }
+    for (const link of menu.querySelectorAll("a")) {
+      const id = link.hash ? link.hash.slice(2) || "inicio" : "portal";
+      if (!link.querySelector("svg")) {
+        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        const use = document.createElementNS(svg.namespaceURI, "use");
+        use.setAttribute("href", "assets/icones.svg#" + id);
+        svg.setAttribute("class", "escala-icon");
+        svg.setAttribute("aria-hidden", "true");
+        svg.append(use);
+        link.prepend(svg);
+      }
+      const current = id === (route.module || "inicio");
+      link.classList.toggle("active", current);
+      if (current) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
   }
 
   function findModule(id) {
@@ -322,10 +351,7 @@
     const mod = findModule(route.module);
     const focused = document.activeElement?.shadowRoot?.activeElement || document.activeElement;
     const restoreScheduleFocus = scheduleActive && focused?.closest(".w-schedule-views");
-    const navClients = document.getElementById("navClients");
-    if (navClients) navClients.classList.toggle("active", route.module === "clientes");
-    const navConfig = document.getElementById("navConfig");
-    if (navConfig) navConfig.classList.toggle("active", route.module === "config");
+    syncNavigation(route);
 
     if (!route.module) {
       adminMount.innerHTML = renderHome();
