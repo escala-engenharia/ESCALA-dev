@@ -6,16 +6,15 @@
 <title>Gantt semanal · Escala Engenharia</title>
 <link rel="stylesheet" href="../../styles.css?v=20261211-30">
 <link rel="stylesheet" href="gantt-utilitarios.css">
-<link rel="stylesheet" href="gantt-semanal.css?v=20261213-3">
-<link rel="stylesheet" href="gantt-detalhes.css?v=20261213-3">
-<link rel="stylesheet" href="../../core/superficies.css?v=20261213-3">
+<link rel="stylesheet" href="gantt-semanal.css?v=20261211-27">
+<link rel="stylesheet" href="gantt-detalhes.css?v=20261211-29">
 <script src="../../core/fonte.js?v=20261211-2"></script>
 <script src="../../core/motion.js?v=20261211-5" defer></script>
-<script src="../../core/dialogs.js?v=20261213-3" defer></script>
+<script src="../../core/dialogs.js" defer></script>
 <script src="equipe-dados.js?v=20261211-1" defer></script>
 <script src="gantt-dados.js" defer></script>
 <script src="gantt-vinculos.js?v=20261211-14" defer></script>
-<script src="gantt-semanal.js?v=20261213-3" defer></script>
+<script src="gantt-semanal.js?v=20261211-39" defer></script>
 
 </head>
 <body class="gantt-week antialiased">
@@ -23,10 +22,7 @@
  <div class="w-sticky-controls">
   <div class="w-toolbar">
     <div class="w-view-bar">
-    <button type="button" class="w-command" id="wScopeBtn" popovertarget="wScopes" hidden>
-      <span id="wScopeLabel">Árvore</span><span aria-hidden="true" class="w-command-arrow"></span>
-    </button>
-    <nav id="wScopes" class="w-views" aria-label="Visualizações do cronograma">
+    <nav class="w-views" aria-label="Visualizações do cronograma">
       <button type="button" id="wBtnTree" onclick="setScope('tree')" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h5M4 12h10M4 19h15M14 5h6M18 12h2"/></svg>Árvore</button>
       <button type="button" id="wBtnPerson" onclick="setScope('person')" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4m-6-7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm5-4a4 4 0 0 1 0 8"/></svg>Por pessoa</button>
       <button type="button" id="wBtnWorkload" onclick="setScope('workload')" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V9m7 10V5m7 14v-7"/></svg>Workload</button>
@@ -38,10 +34,10 @@
         <input type="search" id="wSearch" placeholder="Buscar tarefa" aria-label="Buscar tarefa">
       </label>
       <div class="w-command-group">
-        <button type="button" class="w-command" id="wFiltersBtn" title="Filtros" popovertarget="wFilters"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10m-7 6h4"/></svg><span>Filtros</span><span class="w-command-arrow" aria-hidden="true"></span></button>
-        <button type="button" class="w-command" id="wColsBtn" title="Colunas" popovertarget="wColsMenu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14m5-14v14"/></svg><span>Colunas</span><span class="w-command-arrow" aria-hidden="true"></span></button>
-        <button type="button" id="wBtnWlMetric" title="Alternar entre horas e tarefas" onclick="toggleWlMetric()" class="w-command" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V9m7 10V5m7 14v-7"/></svg><span>Horas estimadas</span></button>
-        <button type="button" class="w-command" id="wOptionsBtn" title="Visualização e ações" popovertarget="wOptions"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-5 2v4"/></svg><span>Visualização</span><span class="w-command-arrow" aria-hidden="true"></span></button>
+        <button type="button" class="w-command" id="wFiltersBtn" popovertarget="wFilters"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10m-7 6h4"/></svg><span>Filtros</span><span class="w-command-arrow" aria-hidden="true"></span></button>
+        <button type="button" class="w-command" id="wColsBtn" popovertarget="wColsMenu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14m5-14v14"/></svg><span>Colunas</span><span class="w-command-arrow" aria-hidden="true"></span></button>
+        <button type="button" id="wBtnWlMetric" onclick="toggleWlMetric()" class="w-command" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V9m7 10V5m7 14v-7"/></svg><span>Horas estimadas</span></button>
+        <button type="button" class="w-command" id="wOptionsBtn" popovertarget="wOptions"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-5 2v4"/></svg><span>Visualização</span><span class="w-command-arrow" aria-hidden="true"></span></button>
       </div>
       <div class="w-command-group w-branch-actions" role="group" aria-label="Níveis do cronograma">
         <button type="button" class="w-command w-icon-command" onclick="expandAll(true)">

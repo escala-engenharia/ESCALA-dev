@@ -228,18 +228,9 @@
 
 @media (max-width: 780px) {
   .gantt-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 6px 10px;
-    padding: 12px;
+    grid-template-columns: 1fr;
+    gap: 10px;
   }
-  .gantt-meta { grid-column: 1 / -1; overflow-wrap: anywhere }
-  .gantt-actions { gap: 2px }
-  .gantt-actions .status-select { padding-inline: 8px; font-size: 12.5px }
-  .gantt-actions .btn-link-danger { min-height: 36px; min-width: 36px }
-}
-
-@media (max-width: 359px) {
-  .gantt-row { grid-template-columns: minmax(0,1fr) }
 }
 
 
@@ -535,8 +526,7 @@
     gap: 8px;
   }
 
-  .equipe-metric { padding: 12px clamp(4px, 2vw, 12px); }
-  .equipe-metric dt { font-size: clamp(12px, 3.5vw, 13px); overflow-wrap: anywhere; }
+  .equipe-metric { padding: 12px; }
   .equipe-metric-time { grid-column: 1 / -1; }
 
   .equipe-parallel-periods > li { grid-template-columns: minmax(0, 1fr); }

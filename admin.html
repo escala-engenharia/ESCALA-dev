@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Painel de Gerenciamento · Escala Engenharia</title>
   <link rel="icon" type="image/png" href="assets/escala-icon.png" />
-  <link rel="stylesheet" href="assets/controles/vitrea.css?v=1.1" />
-  <link rel="stylesheet" href="styles.css?v=20261213-3" />
-  <link rel="stylesheet" href="core/controles.css?v=20261213-3" />
-  <link rel="stylesheet" href="core/superficies.css?v=20261213-3" />
+  <link rel="stylesheet" href="styles.css?v=20261211-35" />
   <script src="core/fonte.js?v=20261211-2"></script>
   <script src="core/motion.js?v=20261211-6"></script>
 </head>
@@ -26,14 +23,10 @@
           </span>
         </a>
       </div>
-      <button type="button" class="admin-menu-toggle" popovertarget="adminMenu" aria-label="Menu do painel">
-        <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-      </button>
-      <nav class="admin-topnav" id="adminMenu" aria-label="Atalhos">
-        <a class="admin-home-link" href="#/">Início do painel</a>
+      <nav class="admin-topnav" aria-label="Atalhos">
         <a href="#/clientes" id="navClients">Clientes</a>
         <a href="#/config" id="navConfig">Configurações</a>
-        <a href="index.html">Ver site</a>
+        <a href="index.html">Ver site →</a>
       </nav>
     </div>
   </header>
@@ -42,8 +35,8 @@
     <div id="adminMount" aria-live="polite"></div>
   </main>
 
-  <dialog class="modal-backdrop" id="newProjectModal" aria-labelledby="npTitle" hidden>
-    <div class="modal-sheet">
+  <div class="modal-backdrop" id="newProjectModal" hidden>
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="npTitle">
       <div class="modal-head">
         <div>
           <span class="eyebrow" style="margin-bottom:4px">Cadastro de Obra</span>
@@ -86,10 +79,10 @@
         <span class="cep-status" id="npError" style="color:#B42318"></span>
       </div>
     </div>
-  </dialog>
+  </div>
 
-  <dialog class="modal-backdrop" id="detailModal" aria-labelledby="detailTitle" hidden>
-    <div class="modal-sheet detail-modal-sheet">
+  <div class="modal-backdrop" id="detailModal" hidden>
+    <div class="modal-sheet detail-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
       <header class="detail-header">
         <div class="modal-head">
           <div>
@@ -104,18 +97,17 @@
         <div id="detailBody"></div>
       </div>
     </div>
-  </dialog>
+  </div>
 
   <div class="toast-pill" id="toastPill" hidden></div>
 
-  <script src="assets/controles/vitrea.js?v=20261213-3"></script>
   <script src="core/dados-publicados.js?v=20261211"></script>
   <script src="core/store.js?v=20261211-2"></script>
   <script src="core/aniversario.js?v=20261211-2"></script>
-  <script src="core/dialogs.js?v=20261213-3"></script>
-  <script src="modules/clients/clients.js?v=20261213-3"></script>
-  <script src="modules/briefings/briefings.js?v=20261213-3"></script>
-  <script src="modules/config/config.js?v=20261213-3"></script>
-  <script src="admin.js?v=20261213-3"></script>
+  <script src="core/dialogs.js"></script>
+  <script src="modules/clients/clients.js"></script>
+  <script src="modules/briefings/briefings.js?v=20261211-13"></script>
+  <script src="modules/config/config.js?v=20261211-4"></script>
+  <script src="admin.js?v=20261211-57"></script>
 </body>
 </html>

@@ -7,17 +7,6 @@
 
   const adminMount = document.getElementById("adminMount");
   const siteHeader = document.querySelector(".site-header");
-  const menu = document.getElementById("adminMenu");
-  const phone = global.matchMedia("(max-width: 680px)");
-  function adaptMenu() {
-    menu.popover = phone.matches ? "auto" : null;
-  }
-  adaptMenu();
-  phone.addEventListener("change", adaptMenu);
-  menu.addEventListener("click", event => {
-    if (event.target.closest("a") && menu.matches(":popover-open")) menu.hidePopover();
-  });
-
   const brandLabel = document.getElementById("adminBrandLabel");
   const brandPage = document.getElementById("adminBrandPage");
   const newProjectModal = document.getElementById("newProjectModal");
@@ -42,7 +31,7 @@
   function loadScheduleModules() {
     const tag = document.createElement("script");
     tag.type = "module";
-    tag.src = "modules/privado/index.js?v=20261213-3";
+    tag.src = "modules/privado/index.js?v=20261211-46";
     tag.onload = tag.onerror = function () {
       const waitingForSchedule = Object.hasOwn(scheduleModules, parseRoute().module);
       scheduleLoading = false;
@@ -94,46 +83,18 @@
     npCid.value = "";
     npObs.value = "";
     npError.textContent = "";
-    global.EscalaDialogs.openSheet(newProjectModal, npProp);
+    newProjectModal.hidden = false;
+    setTimeout(function () { npProp.focus(); }, 30);
   }
 
   function closeModals() {
-    if (newProjectModal) global.EscalaDialogs.closeSheet(newProjectModal);
-    if (detailModal) global.EscalaDialogs.closeSheet(detailModal);
+    if (newProjectModal) newProjectModal.hidden = true;
+    if (detailModal) detailModal.hidden = true;
   }
 
   function getVisibleModules() {
     return MODULES.filter(function (mod) { return !mod.system; })
       .sort(function (a, b) { return (a.order || 50) - (b.order || 50); });
-  }
-
-  // A barra e o menu do celular compartilham os mesmos links. Só inclua os
-  // destinos que o painel conseguiu carregar, na ordem dos cartões.
-  function syncNavigation(route) {
-    const config = document.getElementById("navConfig");
-    for (const mod of getVisibleModules()) {
-      if (menu.querySelector('a[href="#/' + CSS.escape(mod.id) + '"]')) continue;
-      const link = document.createElement("a");
-      link.href = "#/" + mod.id;
-      link.textContent = mod.id === "briefing" ? "Briefing" : mod.title;
-      menu.insertBefore(link, config);
-    }
-    for (const link of menu.querySelectorAll("a")) {
-      const id = link.hash ? link.hash.slice(2) || "inicio" : "portal";
-      if (!link.querySelector("svg")) {
-        const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-        const use = document.createElementNS(svg.namespaceURI, "use");
-        use.setAttribute("href", "assets/icones.svg#" + id);
-        svg.setAttribute("class", "escala-icon");
-        svg.setAttribute("aria-hidden", "true");
-        svg.append(use);
-        link.prepend(svg);
-      }
-      const current = id === (route.module || "inicio");
-      link.classList.toggle("active", current);
-      if (current) link.setAttribute("aria-current", "page");
-      else link.removeAttribute("aria-current");
-    }
   }
 
   function findModule(id) {
@@ -259,11 +220,7 @@
     const section = sections.find(function (s) { return s.id === sectionId; }) || sections[0];
     const links = sections.length > 1 ? sections.map(function (s) {
       const active = s === section ? ' class="active" aria-current="page"' : "";
-      const label = mod.id === "gantt"
-        ? '<span class="schedule-label">' + S.esc(s.label) + '</span><span class="schedule-short">' +
-          (s.id === "gantt" ? "Equipe" : "Pessoal") + '</span>'
-        : S.esc(s.label);
-      return '<a href="#/' + S.esc(mod.id) + "/" + S.esc(s.id) + '"' + active + '>' + (s.icon || "") + label + "</a>";
+      return '<a href="#/' + S.esc(mod.id) + "/" + S.esc(s.id) + '"' + active + '>' + (s.icon || "") + S.esc(s.label) + "</a>";
     }).join("") : "";
     const scheduleNav = mod.id === "gantt" ?
       '<div class="w-view-bar" data-schedule-nav><nav class="w-views w-schedule-views" aria-label="Seções de Cronograma">' +
@@ -336,26 +293,19 @@
     adminMount.querySelector("#retryModule").onclick = function () { global.location.reload(); };
   }
 
-  function updateTitleLayout(route) {
-    const compact = route.module === "gantt" || (phone.matches &&
-      ["briefing", "clientes", "config", "equipe"].includes(route.module) &&
-      (route.module !== "equipe" || !route.section));
-    adminMount.toggleAttribute("data-compact-title", compact);
-  }
-  phone.addEventListener("change", () => updateTitleLayout(parseRoute()));
-
   function renderRoute() {
     const route = parseRoute();
     const scheduleActive = route.module === "gantt";
-    updateTitleLayout(route);
     const mod = findModule(route.module);
     const focused = document.activeElement?.shadowRoot?.activeElement || document.activeElement;
     const restoreScheduleFocus = scheduleActive && focused?.closest(".w-schedule-views");
-    syncNavigation(route);
+    const navClients = document.getElementById("navClients");
+    if (navClients) navClients.classList.toggle("active", route.module === "clientes");
+    const navConfig = document.getElementById("navConfig");
+    if (navConfig) navConfig.classList.toggle("active", route.module === "config");
 
     if (!route.module) {
       adminMount.innerHTML = renderHome();
-      global.EscalaUI?.mount(adminMount);
       document.title = "Painel · Escala Engenharia";
       return;
     }
@@ -386,7 +336,6 @@
       return;
     }
     adminMount.innerHTML = out.html;
-    global.EscalaUI?.mount(adminMount);
     if (restoreScheduleFocus) adminMount.querySelector('.w-schedule-views [aria-current="page"]')?.focus({ preventScroll: true });
     document.title = (out.title || mod.title) + " · Painel Escala";
     if (out.section && typeof out.section.bind === "function") out.section.bind(adminMount, ctx);
@@ -422,7 +371,6 @@
 
   global.addEventListener("hashchange", function () {
     const route = parseRoute();
-    closeModals();
     const previous = currentModule;
     currentModule = route.module;
     const tabsBefore = previous === route.module ? adminMount.querySelector(".module-tabs") : null;
@@ -453,11 +401,11 @@
   });
 
   if (btnCloseNewProj) {
-    btnCloseNewProj.addEventListener("click", function () { global.EscalaDialogs.closeSheet(newProjectModal); });
+    btnCloseNewProj.addEventListener("click", function () { newProjectModal.hidden = true; });
   }
   if (newProjectModal) {
     newProjectModal.addEventListener("click", function (e) {
-      if (e.target === newProjectModal) global.EscalaDialogs.closeSheet(newProjectModal);
+      if (e.target === newProjectModal) newProjectModal.hidden = true;
     });
   }
   if (btnSaveNewProj) {
@@ -466,7 +414,6 @@
       const empreendimento = (npEmp.value || "").trim();
       if (!chave || !empreendimento) {
         npError.textContent = "Informe a chave e o nome do empreendimento.";
-        (!npChave.value.trim() ? npChave : npEmp).focus();
         return;
       }
       if (S.getProjects().some(function (p) { return String(p.chave).toUpperCase() === chave; })) {
@@ -493,18 +440,18 @@
       const list = S.getProjects();
       list.unshift(proj);
       S.saveProjects(list);
-      global.EscalaDialogs.closeSheet(newProjectModal);
+      newProjectModal.hidden = true;
       copyText(S.buildClientUrl(proj), "Empreendimento criado e link copiado!");
       render();
     });
   }
 
   if (btnCloseDetail) {
-    btnCloseDetail.addEventListener("click", function () { global.EscalaDialogs.closeSheet(detailModal); });
+    btnCloseDetail.addEventListener("click", function () { detailModal.hidden = true; });
   }
   if (detailModal) {
     detailModal.addEventListener("click", function (e) {
-      if (e.target === detailModal) global.EscalaDialogs.closeSheet(detailModal);
+      if (e.target === detailModal) detailModal.hidden = true;
     });
   }
 

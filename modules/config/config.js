@@ -60,37 +60,30 @@
     const B = global.EscalaAniversario;
     const meSelect = mount.querySelector("#meSelect");
     if (B && meSelect) {
-      function savePerson() {
+      meSelect.addEventListener("change", function () {
         B.setMe(meSelect.value);
         ctx.toast(meSelect.value ? "Pronto, " + B.firstName(meSelect.selectedOptions[0].textContent) + "." : "Nome removido deste navegador.");
-      }
-      if (global.EscalaUI) global.EscalaUI.person(meSelect, savePerson);
-      else meSelect.addEventListener("change", savePerson);
+      });
       mount.querySelector("#btnPreviewBday").addEventListener("click", function () {
         const person = B.mePerson();
         B.celebrate({ preview: { name: person ? person.name : "Equipe Escala", mine: Boolean(person) } });
       });
     }
     const Mo = global.EscalaMotion;
-    function setMotion(value) {
-      Mo.setPref(value);
-      document.querySelector(".motion-notice")?.remove();
-      ctx.toast(Mo.reduced() ? "Animações desativadas no site." : "Animações ativadas no site.");
-    }
-    const options = mount.querySelector(".motion-options");
-    if (!global.EscalaUI?.segments(options, "motionPref", (_, value) => setMotion(value))) {
-      options?.querySelectorAll("[data-motion-pref]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          const previous = Mo.segmentPosition(options);
-          setMotion(button.dataset.motionPref);
-          options.querySelectorAll("[data-motion-pref]").forEach(function (b) {
-            b.setAttribute("aria-pressed", String(b === button));
-            b.classList.toggle("active", b === button);
-          });
-          Mo.slideSegment(options, previous);
+    mount.querySelectorAll("[data-motion-pref]").forEach(function (button) {
+      button.addEventListener("click", function () {
+        const group = button.parentElement;
+        const previous = Mo.segmentPosition(group);
+        Mo.setPref(button.dataset.motionPref);
+        mount.querySelectorAll("[data-motion-pref]").forEach(function (b) {
+          b.setAttribute("aria-pressed", String(b === button));
+          b.classList.toggle("active", b === button);
         });
+        Mo.slideSegment(group, previous);
+        document.querySelector(".motion-notice")?.remove();
+        ctx.toast(Mo.reduced() ? "Animações desativadas no site." : "Animações ativadas no site.");
       });
-    }
+    });
     const F = global.EscalaFonte;
     if (!F) return;
     F.options.forEach(function (o) { F.loadCss(document, o); });

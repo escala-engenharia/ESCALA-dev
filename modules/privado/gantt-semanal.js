@@ -1,5 +1,4 @@
 const taskPanel = document.getElementById('wlTaskPanel');
-const hoursDialog = document.getElementById('wHoursDialog');
 const teamPicker = document.getElementById('wTeamPicker');
 const ganttControls = document.querySelector('.w-sticky-controls');
 let pinnedHead;
@@ -267,7 +266,7 @@ function undo() {
   if (taskPanel.open) updateTaskPanel(true);
 }
 async function resetEdits() {
-  const confirmed = await (window.parent.EscalaDialogs || window.EscalaDialogs).confirm(
+  const confirmed = await window.EscalaDialogs.confirm(
     'Restaurar o Gantt semanal?',
     'As edições locais serão substituídas pelos dados originais desta semana.',
     'Restaurar Gantt'
@@ -406,7 +405,10 @@ function openMenu(btn, uid) {
   const menu = document.getElementById('wCtx');
   menu.classList.remove('hidden');
   const rect = btn.getBoundingClientRect();
-  positionGridPopover(menu, rect.left, rect.bottom + 4);
+  let left = Math.min(window.innerWidth - 215, rect.left), top = rect.bottom + 4;
+  if (top + 230 > window.innerHeight) top = Math.max(8, rect.top - 234);
+  menu.style.left = Math.max(8, left) + 'px';
+  menu.style.top = top + 'px';
 }
 
 function menuAction(act, val) {
@@ -512,15 +514,11 @@ function setScope(sc) {
   if (changed && taskPanel.open) taskPanel.close();
   viewScope = sc;
   for (const [id, scope] of [['wBtnTree', 'tree'], ['wBtnPerson', 'person'], ['wBtnWorkload', 'workload']]) {
-    const button = ganttControl(id);
-    button.setAttribute('aria-pressed', String(sc === scope));
-    if (sc === scope) ganttControl('wScopeLabel').textContent = button.textContent.trim();
+    ganttControl(id).setAttribute('aria-pressed', String(sc === scope));
   }
-  const scopes = ganttControl('wScopes');
-  if (scopes.matches(':popover-open')) scopes.hidePopover();
   ganttControl('wBtnWlMetric').hidden = sc !== 'workload';
   ganttControl('wColsBtn').hidden = sc === 'workload';
-  (pinnedHead?.shadowRoot || document).querySelectorAll('[data-tree-level]').forEach(button => { button.hidden = sc !== 'tree'; });
+  ganttControls.querySelectorAll('[data-tree-level]').forEach(button => { button.hidden = sc !== 'tree'; });
   const search = ganttControl('wSearch');
   search.placeholder = sc === 'workload' ? 'Pessoa ou tarefa' : 'Buscar tarefa';
   search.setAttribute('aria-label', search.placeholder);
@@ -704,9 +702,9 @@ function startWlResize(e) {
   pointerWindow.addEventListener('pointermove', onMove); pointerWindow.addEventListener('pointerup', onUp);
 }
 function editEstimatedHours(item, title) {
-  const dialog = hoursDialog;
-  const input = dialog.querySelector('#wHoursInput');
-  dialog.querySelector('#wHoursTask').textContent = title;
+  const dialog = document.getElementById('wHoursDialog');
+  const input = document.getElementById('wHoursInput');
+  document.getElementById('wHoursTask').textContent = title;
   input.value = item.eh || 0;
   dialog.addEventListener('close', () => {
     if (!input.validity.valid || input.valueAsNumber === Number(item.eh || 0)) return;
@@ -752,10 +750,10 @@ function ganttVisibleBounds() {
   const frame = window.frameElement;
   if (!frame) return { top: 0, bottom: window.innerHeight };
   const rect = frame.getBoundingClientRect();
-  const header = pinnedHead || frame.ownerDocument.querySelector('.site-header');
+  const header = frame.ownerDocument.querySelector('.site-header');
   const top = Math.max(0, (header?.getBoundingClientRect().bottom || 0) - rect.top);
   const scrollbar = frame.nextElementSibling?.getBoundingClientRect();
-  return { top, bottom: Math.min(rect.height, Math.min(scrollbar?.top ?? Infinity, window.parent.innerHeight) - rect.top) };
+  return { top, bottom: Math.min(rect.height, (scrollbar?.top ?? window.parent.innerHeight) - rect.top) };
 }
 
 function measureTaskPanel() {
@@ -764,12 +762,11 @@ function measureTaskPanel() {
   const parentDocument = frame.ownerDocument;
   const siteBottom = parentDocument.querySelector('.site-header')?.getBoundingClientRect().bottom || 0;
   const frameBounds = frame.getBoundingClientRect();
-  const compact = window.parent.matchMedia('(max-width: 680px)').matches;
-  const footerHeight = compact ? 0 : frame.nextElementSibling?.offsetHeight || 0;
+  const footerHeight = frame.nextElementSibling?.offsetHeight || 0;
   taskPanelGeometry = {
     firstRowOffset: frameBounds.top + window.parent.scrollY,
     pinnedBottom: siteBottom + (pinnedHead?.offsetHeight || 0),
-    maxTop: compact ? siteBottom : Math.max(siteBottom, parentDocument.documentElement.clientHeight - footerHeight - 360),
+    maxTop: Math.max(siteBottom, parentDocument.documentElement.clientHeight - footerHeight - 280),
   };
   const right = Math.max(0, parentDocument.body.getBoundingClientRect().right - frameBounds.right);
   taskPanel.style.setProperty('--gantt-panel-right', `${right}px`);
@@ -825,7 +822,8 @@ function getPanelTask(uid, tree = DATA.tree || []) {
   const inactive = ganttLinks.inactiveTaskIds(tree);
   if (inactive.has(uid)) return null;
   const workload = getWorkloadTask(uid);
-  if (viewScope !== 'tree') return workload && { ...workload, editItem: workload.entry.ref };
+  if (viewScope === 'workload') return workload && { ...workload, editItem: workload.entry.ref };
+  if (viewScope !== 'tree') return null;
   const node = tree.find(item => item.uid === uid);
   if (!node) return null;
   const rollups = node.ch ? computeTreeMeta(tree, inactive) : null;
@@ -1173,8 +1171,6 @@ function renamePanelTask(uid, title) {
 
 function positionGridPopover(popover, x, y) {
   const viewport = ganttVisibleBounds();
-  popover.style.maxHeight = Math.max(0, viewport.bottom - viewport.top - 12) + 'px';
-  popover.style.overflowY = 'auto';
   const { width, height } = popover.getBoundingClientRect();
   popover.style.left = `${Math.max(6, Math.min(x, window.innerWidth - width - 6))}px`;
   popover.style.top = `${Math.max(viewport.top + 6, Math.min(y, viewport.bottom - height - 6))}px`;
@@ -1832,9 +1828,7 @@ function buildCalendarWeekBand(days) {
     weekLabel.className = 'w-calendar-week-label';
     weekLabel.textContent = `S${week}`;
     cell.appendChild(weekLabel);
-    // Em telas estreitas só cabe uma semana. Mantenha o mês visível ao rolar.
-    const monthStart = days.slice(start, end).find(day => day.getDate() === 1) ||
-      (start === 0 || compactViewport.matches ? days[start] : null);
+    const monthStart = days.slice(start, end).find(day => day.getDate() === 1) || (start === 0 ? days[start] : null);
     if (monthStart) {
       const monthLabel = document.createElement('span');
       const month = GANTT_MONTHS[monthStart.getMonth()];
@@ -2199,15 +2193,10 @@ function render() {
         l.innerHTML = `
           <div class="px-2.5 flex items-center gap-1.5 min-w-0" title="${escHtml(it.label)}">
             ${taskCheckMarkup(it, st, it.label)}
-            <button class="w-person-task truncate" type="button" aria-label="${escHtml(it.label)}">
-              ${escHtml(compactViewport.matches ? it.displayTitle || it.label.split(' - ').at(-1) || it.label : it.label)}${it.locked ? ' 🔒' : ''}
-            </button>
+            <span class="truncate">${escHtml(it.label)}${it.locked ? ' 🔒' : ''}</span>
           </div>`;
         const tog = (ev) => { ev.stopPropagation(); pushUndo(); it.done = !it.done; it.comp_at = it.done ? DATA.today : ''; syncPeer(it); saveState(); render(); };
         l.querySelector('.chk-btn').onclick = tog;
-        const task = l.querySelector('.w-person-task');
-        task.dataset.task = it.uid;
-        task.onclick = () => openTaskPanel(it.uid);
         appendExtraCells(l, it, it.start, it.due, pctV, st, false, null);
         const r = document.createElement('div'); r.className = 'gantt-timeline relative shrink-0 h-7 flex items-center'; r.style.width = totalW + 'px';
         buildBarCell(r, it, it.label.split(' - ').slice(0,2).join(' - '), days, minD, gridTpl, todayLine, barRects, false, pctV);
@@ -2267,50 +2256,6 @@ function syncPersonOptions(inactive = ganttLinks.inactiveTaskIds(DATA.tree)) {
   if (options.some(([value]) => value === current)) sel.value = current;
 }
 
-// Controles únicos para os dois tamanhos. Ao girar a tela, conservam-se
-// os eventos, a busca, a visualização atual e o histórico de desfazer.
-function adaptGanttToolbar() {
-  const host = ganttControls.ownerDocument.defaultView;
-  const compact = host.matchMedia('(max-width: 680px)');
-  const scopes = ganttControl('wScopes');
-  const trigger = ganttControl('wScopeBtn');
-  const bar = ganttControls.querySelector('.w-command-bar');
-  const commands = [...bar.querySelectorAll('.w-branch-actions, .w-quick-actions')];
-  const options = ganttControl('wOptions');
-  const layout = () => {
-    if (scopes.matches(':popover-open')) scopes.hidePopover();
-    if (options.matches(':popover-open')) options.hidePopover();
-    trigger.hidden = !compact.matches;
-    scopes.popover = compact.matches ? 'auto' : null;
-    scopes.classList.toggle('w-toolbar-popover', compact.matches);
-    if (compact.matches) options.prepend(...commands);
-    else bar.append(...commands);
-  };
-  for (const group of commands) {
-    group.addEventListener('click', event => {
-      if (options.matches(':popover-open') && event.target.closest('button')) options.hidePopover();
-    });
-  }
-  layout();
-  compact.addEventListener('change', layout);
-  window.addEventListener('pagehide', () => compact.removeEventListener('change', layout), { once: true });
-}
-
-// O iframe tem a altura de todas as tarefas. A referência para os menus
-// da barra fixa é a janela em que a barra está montada.
-function positionToolbarMenu(button, panel) {
-  const doc = button.ownerDocument;
-  const anchor = button.getBoundingClientRect();
-  const width = parseFloat(doc.defaultView.getComputedStyle(panel).width);
-  const below = doc.documentElement.clientHeight - anchor.bottom - 13;
-  const above = anchor.top - 13;
-  const up = below < 240 && above > below;
-  panel.style.left = Math.max(8, Math.min(anchor.left, doc.documentElement.clientWidth - width - 8)) + 'px';
-  panel.style.maxHeight = Math.max(0, Math.min(400, up ? above : below)) + 'px';
-  panel.style.top = up ? 'auto' : anchor.bottom + 5 + 'px';
-  panel.style.bottom = up ? doc.documentElement.clientHeight - anchor.top + 5 + 'px' : 'auto';
-}
-
 function mountGanttHeader(frame) {
   const hostDocument = frame.ownerDocument;
   const modeBar = frame.parentElement.querySelector('[data-schedule-nav]');
@@ -2323,14 +2268,10 @@ function mountGanttHeader(frame) {
   pinnedHead.className = 'gantt-pinned-head';
   const shadow = pinnedHead.attachShadow({ mode: 'open' });
   window.parent.EscalaMotion?.applyTo(pinnedHead);
-  const styles = [];
-  for (const file of ['../../styles.css?v=20261211-30', 'gantt-utilitarios.css', 'gantt-semanal.css?v=20261213-3', '../../core/superficies.css?v=20261213-3']) {
+  for (const file of ['../../styles.css?v=20261211-30', 'gantt-utilitarios.css', 'gantt-semanal.css?v=20261211-27']) {
     const link = hostDocument.createElement('link');
     link.rel = 'stylesheet';
     link.href = new URL(file, window.location.href).href;
-    styles.push(new Promise(resolve => {
-      link.onload = link.onerror = resolve;
-    }));
     shadow.append(link);
   }
   const controls = hostDocument.createElement('div');
@@ -2357,40 +2298,31 @@ function mountGanttHeader(frame) {
   });
   frame.before(pinnedHead);
   focusedMode?.focus({ preventScroll: true });
-  return Promise.all(styles);
 }
 
 (function init() {
   const frame = window.frameElement;
-  const headerReady = frame && mountGanttHeader(frame);
   if (frame) {
+    mountGanttHeader(frame);
     const teamLink = teamPicker.querySelector('#wTeamLink');
     teamLink.href = new URL('../../admin.html?privado=1#/equipe', window.location.href).href;
     teamLink.target = '_self';
-    frame.parentElement.append(taskPanel, teamPicker, hoursDialog);
-    window.parent.EscalaUI?.mount(hoursDialog);
+    frame.parentElement.append(taskPanel, teamPicker);
   }
   applyColWidths();
   ganttControl('wBtnTemplate').hidden = !DATA.tree.some(node => node.sec && /^template\s*:?$/i.test(node.name.trim()));
   ganttControl('wReferenceLabel').textContent = `Referência (${fmtGanttDate(DATA.today)})`;
   renderColsMenu();
-  adaptGanttToolbar();
   ganttControls.querySelectorAll('.w-toolbar [popovertarget]').forEach(button => {
     const panel = button.popoverTargetElement;
-    const host = button.ownerDocument.defaultView;
-    const position = () => positionToolbarMenu(button, panel);
-    const stop = () => {
-      host.removeEventListener('scroll', position);
-      host.removeEventListener('resize', position);
-    };
     panel.addEventListener('beforetoggle', event => {
-      button.setAttribute('aria-expanded', String(event.newState === 'open'));
-      if (event.newState !== 'open') return stop();
-      position();
-      host.addEventListener('scroll', position, { passive: true });
-      host.addEventListener('resize', position);
+      if (event.newState !== 'open') return;
+      const anchor = button.getBoundingClientRect();
+      const host = button.ownerDocument.defaultView;
+      const panelWidth = parseFloat(host.getComputedStyle(panel).width);
+      panel.style.left = Math.max(8, Math.min(anchor.left, host.innerWidth - panelWidth - 8)) + 'px';
+      panel.style.top = anchor.bottom + 5 + 'px';
     });
-    window.addEventListener('pagehide', stop, { once: true });
   });
   const sel = ganttControl('wPerson');
   ganttControl('wSearch').addEventListener('input', render);
@@ -2493,7 +2425,7 @@ function mountGanttHeader(frame) {
   panel.addEventListener('close', () => {
     if (panel.open) return;
     if (viewScope === taskDetailsScope) {
-      const selector = viewScope === 'tree' ? '.w-tree-task' : viewScope === 'person' ? '.w-person-task' : '.wl-bar';
+      const selector = viewScope === 'tree' ? '.w-tree-task' : '.wl-bar';
       document.querySelector(`${selector}[data-task="${CSS.escape(taskDetailsUid || '')}"]`)?.focus({ preventScroll: true });
     }
     taskDetailsUid = null;
@@ -2589,7 +2521,7 @@ function mountGanttHeader(frame) {
     }
   });
   render();
-  if (!frame) scrollToReference('instant');
+  scrollToReference('instant');
   let lastWidth = window.innerWidth;
   window.addEventListener('resize', () => {
     const width = window.innerWidth;
@@ -2706,19 +2638,12 @@ function mountGanttHeader(frame) {
       scrollObserver.observe(root);
       scrollObserver.observe(pinnedHead);
       syncGanttScrollbar();
-      window.addEventListener('pagehide', () => { scrollObserver.disconnect(); syncGanttScrollbar = () => {}; }, { once: true });
-    }
-    // O calendário só tem larguras válidas depois que os estilos da barra carregam.
-    headerReady.then(() => requestAnimationFrame(() => {
-      if (!frame.isConnected) return;
-      updateHeaderLayout();
-      syncGanttScrollbar();
       scrollToReference('instant');
-      syncGanttScrollbar();
-      frame.classList.add('is-ready');
       const linkedTask = new URLSearchParams(window.parent.location.search).get('tarefa');
       if (linkedTask) requestAnimationFrame(() => revealGanttTask(linkedTask, true));
-    }));
+      window.addEventListener('pagehide', () => { scrollObserver.disconnect(); syncGanttScrollbar = () => {}; }, { once: true });
+    }
+    requestAnimationFrame(() => frame.classList.add('is-ready'));
     window.parent.addEventListener('scroll', () => {
       joinGlass();
       if (panel.open) positionTaskPanel();
@@ -2726,7 +2651,7 @@ function mountGanttHeader(frame) {
       hideGridPopovers(ownerEdit?.anchor.ownerDocument === document);
     }, { passive: true, signal: events.signal });
     window.addEventListener('pagehide', () => {
-      observer.disconnect(); panelObserver.disconnect(); events.abort(); hoursDialog.remove(); taskPanel.remove(); teamPicker.remove(); pinnedHead.remove();
+      observer.disconnect(); panelObserver.disconnect(); events.abort(); taskPanel.remove(); teamPicker.remove(); pinnedHead.remove();
       siteHeader?.classList.remove('is-joined');
     }, { once: true });
   }

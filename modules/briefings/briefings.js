@@ -242,7 +242,7 @@
         .join("") +
       "</div>" +
       '<div class="toolbar-actions">' +
-      '<label class="btn-secondary btn-compact file-btn-wrap"><svg aria-hidden="true" class="escala-icon"><use href="assets/icones.svg#arquivo"/></svg>Importar .JSON<input type="file" id="importJsonInput" accept=".json,application/json" /></label>' +
+      '<label class="btn-secondary btn-compact file-btn-wrap">Importar .JSON<input type="file" id="importJsonInput" accept=".json,application/json" /></label>' +
       '<button type="button" class="btn-primary btn-compact" id="btnOpenNewProj">+ Nova obra</button>' +
       "</div>" +
       "</div>" +
@@ -269,7 +269,6 @@
     const project = S.findProjectByKey(S.briefingKey(sub));
     detailActions.hidden = !project;
     detailActions.innerHTML = project ? projectBriefingControls(project) : "";
-    global.EscalaUI?.mount(detailActions);
     bindProjectControls(detailActions, ctx);
 
     const unitBlocks = (sub.unidades || [])
@@ -378,8 +377,7 @@
       "</div>" +
       "</div>";
 
-    global.EscalaUI?.mount(detailBody);
-    global.EscalaDialogs.openSheet(detailModal, document.getElementById("btnCloseDetail"));
+    detailModal.hidden = false;
     detailBody.parentElement.scrollTop = 0;
 
     const btnDetailPrint = document.getElementById("btnDetailPrint");
@@ -436,13 +434,7 @@
       });
     }
 
-    const statusBar = mount.querySelector(".admin-filter");
-    const glassFilters = global.EscalaUI?.filters(statusBar, "statusFilter", function (value) {
-      if (statusFilter === value) return;
-      statusFilter = value;
-      ctx.render();
-    });
-    if (!glassFilters) mount.querySelectorAll("[data-status-filter]").forEach(function (btn) {
+    mount.querySelectorAll("[data-status-filter]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         if (statusFilter === btn.dataset.statusFilter) return;
         const motion = global.EscalaMotion;

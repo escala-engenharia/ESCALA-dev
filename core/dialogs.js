@@ -33,7 +33,6 @@
       cancel.autofocus = false;
       input.autofocus = true;
     }
-    global.EscalaUI?.mount(dialog);
     document.body.appendChild(dialog);
     dialog.showModal();
     if (copyValue !== undefined) dialog.querySelector("#siteActionLink").select();
@@ -46,24 +45,7 @@
     });
   }
 
-  function openSheet(dialog, first) {
-    dialog.hidden = false;
-    dialog.showModal();
-    dialog.querySelector(".modal-sheet").scrollTop = 0;
-    first?.focus({ preventScroll: true });
-  }
-
-  function closeSheet(dialog) {
-    dialog.close();
-    dialog.hidden = true;
-  }
-
-  for (const dialog of document.querySelectorAll("dialog.modal-backdrop")) {
-    dialog.addEventListener("close", () => { if (!dialog.open) dialog.hidden = true; });
-  }
-
   global.EscalaDialogs = {
-    openSheet, closeSheet,
     confirm: function (title, message, label) { return openDialog(title, message, label); },
     copyLink: function (link) {
       return openDialog("Copiar link do briefing", "O link está selecionado para você copiar.", undefined, link);

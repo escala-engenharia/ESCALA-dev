@@ -908,7 +908,16 @@
       esc(o.empreendimento) +
       '" data-bind="obra.empreendimento" /></div>' +
       '<div class="field field-full"><span class="field-label">Padrão do empreendimento</span>' +
-      renderSegmented(["Econômico", "Médio", "Alto"], o.padrao, "obra.padrao", true, "Padrão do empreendimento") +
+      renderChoiceCards(
+        [
+          { value: "Econômico", label: "Econômico" },
+          { value: "Médio", label: "Médio" },
+          { value: "Alto", label: "Alto" }
+        ],
+        o.padrao,
+        "obra.padrao",
+        "choice-grid"
+      ) +
       "</div>" +
       '<div class="field"><label for="fResp">Responsável pelo projeto</label><input id="fResp" class="input" type="text" autocomplete="name" placeholder="Nome completo" value="' +
       esc(o.responsavel) +
@@ -1540,11 +1549,10 @@
       : '<div class="key-entry-card">' +
         '<label class="field-label" for="inputProjectKey">Chave do empreendimento <span class="field-hint">Ex. teste: ESC-DEMO</span></label>' +
         '<div class="key-entry-row">' +
-        '<input id="inputProjectKey" class="input" type="text" placeholder="Digite a chave recebida"' +
-        (keyInputError ? ' aria-invalid="true" aria-describedby="projectKeyError"' : "") + ' />' +
+        '<input id="inputProjectKey" class="input" type="text" placeholder="Digite a chave recebida da Escala" />' +
         '<button type="button" class="btn-primary" id="btnValidateKey">Validar chave</button>' +
         "</div>" +
-        (keyInputError ? '<p class="key-error" id="projectKeyError" role="alert">' + esc(keyInputError) + "</p>" : "") +
+        (keyInputError ? '<p class="key-error">' + esc(keyInputError) + "</p>" : "") +
         '<div style="margin-top:14px">' +
         '<button type="button" class="text-link-subtle" id="btnStartFree">Continuar sem chave (preenchimento livre) →</button>' +
         "</div>" +
@@ -1725,7 +1733,6 @@
         '<span class="step-pill-index">' + number + '</span> <span>' + esc(st.short) + '</span></button>';
     }).join("");
 
-    window.EscalaUI?.steps(stepPills);
     btnPrev.disabled = state.step === 0;
     btnNext.style.display = "inline-flex";
   }
@@ -1835,7 +1842,7 @@
       if (!list.firstElementChild) list.outerHTML = renderEquipList(catalog, equipment, scope, true);
       if (restoreFocus) {
         const target = list.querySelector(".equip-row.active [data-equip-toggle]") ||
-          section.querySelector('.equip-toolbar [data-seg].active, .equip-toolbar [aria-checked="true"]');
+          section.querySelector(".equip-toolbar [data-seg].active");
         target?.focus({ preventScroll: true });
       }
     });
@@ -1849,21 +1856,20 @@
     return { catalog: unitCatalog(unit.kind), equipment: unit.equipments, filter: "unitFilterOnlyActive" };
   }
 
-  function setEquipmentFilter(group, value, scope) {
+  function setEquipmentFilter(button, scope) {
+    const group = button.parentElement;
     const motion = window.EscalaMotion;
     const previous = motion.segmentPosition(group);
     const { catalog, equipment, filter } = equipmentContext(scope);
-    state[filter] = value === "Apenas marcados";
+    state[filter] = button.dataset.value === "Apenas marcados";
     persist();
     group.querySelectorAll("[data-seg]").forEach(function (option) {
-      const selected = option.dataset.value === value;
-      option.classList.toggle("active", selected);
-      option.setAttribute("aria-pressed", String(selected));
+      option.classList.toggle("active", option === button);
+      option.setAttribute("aria-pressed", String(option === button));
     });
-    if (previous) motion.slideSegment(group, previous);
+    motion.slideSegment(group, previous);
     const results = group.closest(".form-section").querySelector(".equip-results");
     results.innerHTML = renderEquipList(catalog, equipment, scope, state[filter]);
-    window.EscalaUI?.equipment(results, toggleEquipment);
     if (!motion.reduced()) motion.enter(results, { duration: 220, opacity: 0.5 });
   }
 
@@ -1885,27 +1891,24 @@
     const el = event.target;
     if (el.matches("select[data-equip-field]")) updateEquipmentField(el);
     if (!el.matches("[data-equip-toggle]")) return;
-    toggleEquipment(el, el.checked);
-  });
-
-  function toggleEquipment(el, checked) {
     const scope = el.dataset.equipToggle;
     const id = el.dataset.id;
     const { catalog, equipment, filter } = equipmentContext(scope);
     if (!equipment[id]) {
       const spec = catalog.find(function (item) { return item.id === id; });
-      equipment[id] = { enabled: checked, qty: "1", model: spec?.models[0] || "-", obs: "" };
+      equipment[id] = { enabled: el.checked, qty: "1", model: spec?.models[0] || "-", obs: "" };
     } else {
-      equipment[id].enabled = checked;
+      equipment[id].enabled = el.checked;
     }
     persist();
     const row = el.closest(".equip-row");
     pendingEquipmentRemoval.delete(row);
-    row.classList.toggle("active", checked);
-    row.querySelector(".equip-disclosure").inert = !checked;
+    row.classList.toggle("active", el.checked);
+    row.querySelector(".equip-disclosure").inert = !el.checked;
     row.closest(".form-section").querySelector(".equip-count").textContent = equipmentCount(catalog, equipment);
-    if (state[filter] && !checked) removeFilteredEquipment(row, catalog, equipment, scope);
-  }
+    if (state[filter] && !el.checked) removeFilteredEquipment(row, catalog, equipment, scope);
+  });
+
   function bindEvents() {
     mount.querySelectorAll("[data-dd]").forEach(function (select) {
       select.addEventListener("change", function () {
@@ -2106,44 +2109,36 @@
       });
     });
 
-    function changeSegment(group, key, val, button) {
-      if (key === "ui.unitFilter" || key === "ui.commonFilter") {
-        setEquipmentFilter(group, val, key === "ui.unitFilter" ? "unit" : "common");
-        return;
-      }
-      const motion = window.EscalaMotion;
-      const previous = button && motion.segmentPosition(group);
-      const restoreFocus = group.contains(document.activeElement);
-      if (key === "unit.kind") {
-        state.unidades[state.activeUnitIndex].kind = val;
-      } else if (key === "unit.systems.central") {
-        state.unidades[state.activeUnitIndex].systems.central = val;
-      } else if (key.startsWith("unit.infra.")) {
-        const sysKey = key.split(".")[2];
-        state.unidades[state.activeUnitIndex].systems[sysKey].infra = val;
-      } else if (key.startsWith("common.infra.")) {
-        const sysKey = key.split(".")[2];
-        areaAtiva().sistemas[sysKey].infra = val;
-      } else {
-        setNested(key, val);
-      }
-      persist();
-      render();
-      const selector = CSS.escape(key);
-      const next = mount.querySelector('[data-group="' + selector + '"]') ||
-        mount.querySelector('[data-seg="' + selector + '"]')?.parentElement;
-      if (previous) motion.slideSegment(next, previous);
-      if (restoreFocus) next?.querySelector('.active, [aria-checked="true"]')?.focus({ preventScroll: true });
-    }
-
-    mount.querySelectorAll(".segmented").forEach(function (group) {
-      const key = group.querySelector("[data-seg]")?.dataset.seg;
-      if (!key) return;
-      if (window.EscalaUI?.segments(group, "seg", (host, val) => changeSegment(host, key, val))) return;
-      group.querySelectorAll("[data-seg]").forEach(function (button) {
-        button.addEventListener("click", function () {
-          if (!button.classList.contains("active")) changeSegment(group, key, button.dataset.value, button);
-        });
+    mount.querySelectorAll("[data-seg]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (btn.classList.contains("active")) return;
+        const key = btn.dataset.seg;
+        const val = btn.dataset.value;
+        if (key === "ui.unitFilter" || key === "ui.commonFilter") {
+          setEquipmentFilter(btn, key === "ui.unitFilter" ? "unit" : "common");
+          return;
+        }
+        const motion = window.EscalaMotion;
+        const previous = motion.segmentPosition(btn.parentElement);
+        const restoreFocus = document.activeElement === btn;
+        if (key === "unit.kind") {
+          state.unidades[state.activeUnitIndex].kind = val;
+        } else if (key === "unit.systems.central") {
+          state.unidades[state.activeUnitIndex].systems.central = val;
+        } else if (key.startsWith("unit.infra.")) {
+          const sysKey = key.split(".")[2];
+          state.unidades[state.activeUnitIndex].systems[sysKey].infra = val;
+        } else if (key.startsWith("common.infra.")) {
+          const sysKey = key.split(".")[2];
+          areaAtiva().sistemas[sysKey].infra = val;
+        } else {
+          setNested(key, val);
+        }
+        persist();
+        render();
+        const group = mount.querySelector('[data-seg="' + CSS.escape(key) + '"]')?.parentElement;
+        motion.slideSegment(group, previous);
+        if (restoreFocus) group?.querySelector(".active")?.focus({ preventScroll: true });
       });
     });
 
@@ -2312,55 +2307,51 @@
         activeCandidate = null;
         keyInputError = "";
         render();
-        document.getElementById("inputProjectKey").focus();
       });
     }
 
     const inputProjectKey = document.getElementById("inputProjectKey");
     const btnValidateKey = document.getElementById("btnValidateKey");
-    function showKeyError(message) {
-      keyInputError = message;
-      const typed = inputProjectKey.value;
-      render();
-      const next = document.getElementById("inputProjectKey");
-      next.value = typed;
-      next.focus();
-      next.select();
-    }
-
-    function confirmKey(candidate) {
-      activeCandidate = candidate;
-      keyInputError = "";
-      render();
-      const confirm = document.getElementById("btnConfirmProject");
-      confirm.focus({ preventScroll: true });
-      confirm.closest(".confirm-card").scrollIntoView({ block: "nearest", behavior: "instant" });
-    }
-
     function handleValidateKey() {
       if (!inputProjectKey) return;
       const raw = inputProjectKey.value.trim();
       if (!raw) {
-        return showKeyError("Digite uma chave ou clique em continuar sem chave.");
+        keyInputError = "Digite uma chave ou clique em continuar sem chave.";
+        render();
+        return;
       }
       const upper = raw.toUpperCase();
       const foundProj = S.findProjectByKey(upper);
       if (foundProj) {
-        return confirmKey({
+        activeCandidate = {
           chave: foundProj.chave,
           proprietario: foundProj.proprietario || "",
           empreendimento: foundProj.empreendimento || "",
           cidadeUf: foundProj.cidadeUf || ""
-        });
+        };
+        keyInputError = "";
+        render();
+        return;
       }
-      if (BUILTIN_KEYS[upper]) return confirmKey(BUILTIN_KEYS[upper]);
+      if (BUILTIN_KEYS[upper]) {
+        activeCandidate = BUILTIN_KEYS[upper];
+        keyInputError = "";
+        render();
+        return;
+      }
       let token = raw;
       if (raw.indexOf("?k=") !== -1) {
         token = raw.split("?k=")[1].split("&")[0];
       }
       const decoded = decodeKeyPayload(token);
-      if (decoded) return confirmKey(decoded);
-      showKeyError("Chave não localizada. Confira com a equipe da Escala ou teste com ESC-DEMO.");
+      if (decoded) {
+        activeCandidate = decoded;
+        keyInputError = "";
+        render();
+        return;
+      }
+      keyInputError = "Chave não localizada. Confira com a equipe da Escala ou teste com ESC-DEMO.";
+      render();
     }
     if (btnValidateKey) {
       btnValidateKey.addEventListener("click", handleValidateKey);
@@ -2401,7 +2392,7 @@
         }
         if (genStatus) genStatus.textContent = "";
         if (genResultWrap) genResultWrap.hidden = true;
-        window.EscalaDialogs.openSheet(linkModal, genChave);
+        linkModal.hidden = false;
       });
     }
 
@@ -2494,8 +2485,6 @@
     else if (state.step === 2) mount.innerHTML = renderStep3();
     else if (state.step === 3) mount.innerHTML = renderStep4();
     else mount.innerHTML = renderStep5();
-    window.EscalaUI?.mount(mount);
-    window.EscalaUI?.equipment(mount, toggleEquipment);
     bindEvents();
     markStep1Errors();
     markStep4Errors();
@@ -2522,10 +2511,10 @@
 
   if (btnCloseModal && linkModal) {
     btnCloseModal.addEventListener("click", function () {
-      window.EscalaDialogs.closeSheet(linkModal);
+      linkModal.hidden = true;
     });
     linkModal.addEventListener("click", function (e) {
-      if (e.target === linkModal) window.EscalaDialogs.closeSheet(linkModal);
+      if (e.target === linkModal) linkModal.hidden = true;
     });
   }
 

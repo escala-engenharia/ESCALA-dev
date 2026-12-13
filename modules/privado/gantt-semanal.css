@@ -502,7 +502,7 @@
 }
 
 .wl-bar:focus-visible { outline: 2px solid var(--brand-teal); outline-offset: 2px; }
-.w-person-task, .w-tree-task { min-width: 0; border: 0; padding: 1px 3px; border-radius: 4px; color: inherit; font: inherit; text-align: left; background: transparent; cursor: pointer; }
+.w-tree-task { min-width: 0; padding: 1px 3px; border-radius: 4px; color: inherit; font: inherit; text-align: left; background: transparent; cursor: pointer; }
 .w-parent-row :is(.w-tree-task, .bar-ext-lbl) { font-weight: 400; }
 .w-sec-row :is(.w-tree-task, .bar-ext-lbl) { font-weight: 600; }
 .w-tree-description { height: 100%; cursor: pointer; }
@@ -566,57 +566,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-
-/* Duas linhas no celular. Os mesmos comandos continuam acessíveis em Visualização. */
-#wScopeBtn[hidden], #wScopes[popover]:not(:popover-open), .schedule-short { display: none }
-@media (max-width: 680px) {
-  .w-tree-row .bar-ext-lbl, .w-task-row .bar-ext-lbl { display: none }
-  .wl-member-left { padding-inline: 5px; gap: 4px }
-  .wl-member-left .wl-avatar { display: none }
-  .wl-member-left .wl-member-name { font-size: 11.5px }
-  .w-toolbar .w-view-bar {
-    padding: 2px 12px 2px 0;
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 4px;
-  }
-  .w-schedule-views { order: -1; flex-wrap: nowrap; margin: 0; gap: 2px }
-  .w-views .schedule-label { display: none }
-  .w-views .schedule-short { display: inline }
-  .w-schedule-views a { min-height: 38px; gap: 4px; font-size: 13px }
-  .w-schedule-views a::after { bottom: -2px }
-  #wScopeBtn { padding: 0 10px; gap: 8px; color: var(--brand-navy); min-height: 36px; background: var(--surface-soft) }
-  #wScopes:popover-open { display: grid; gap: 2px; width: 188px }
-  #wScopes button { justify-content: flex-start; font-size: 14px; min-height: 40px; gap: 8px }
-  #wScopes button[aria-pressed=true] { background: var(--surface-selected) }
-  #wScopes button::after { display: none }
-  .w-toolbar .w-command-bar { padding: 4px 8px 4px 0; flex-wrap: nowrap; gap: 4px }
-  .w-toolbar .w-command-bar .w-search { flex: 1 1 0; min-width: 0; padding: 0 9px; height: 36px }
-  #wSearch { font-size: 16px }
-  #wSearch::placeholder { font-size: 13px }
-  .w-toolbar .w-command-bar .w-command-group { flex-wrap: nowrap; flex: none; gap: 0 }
-  .w-toolbar .w-command-bar .w-command { width: 40px; height: 38px; padding: 0 }
-  .w-command-bar .w-command svg { width: 19px; height: 19px }
-  .w-command-bar .w-command span { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
-  .w-toolbar-popover { font-size: 14px; overscroll-behavior: contain; width: 244px }
-  .w-filter-fields .select { font-size: 16px; min-height: 40px }
-  #wOptions .w-command-group {
-    display: block;
-    padding: 0 0 4px;
-    margin: 0 0 4px;
-    border: none;
-    border-bottom: 1px solid var(--divider);
-  }
-  #wOptions button { min-height: 38px }
-  #wOptions .w-icon-command:not([hidden]) { display: flex; justify-content: flex-start; gap: 10px; color: var(--ink) }
-  #wOptions .w-icon-command[hidden] { display: none }
-  #wOptions .w-icon-command svg { width: 17px; height: 17px; color: var(--brand-teal) }
-  #wOptions .w-icon-command span { all: unset }
-}
-@media (max-width: 359px) {
-  .w-schedule-views a svg { display: none }
-  #wScopeBtn { font-size: 12px }
-}
 
 @media (max-width: 520px) {
   .w-command-group { flex-wrap: wrap; }
