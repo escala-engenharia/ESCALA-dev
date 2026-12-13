@@ -111,6 +111,7 @@
     });
 
     document.body.appendChild(dialog);
+    global.EscalaUI?.mount(dialog);
     dialog.showModal();
     (select || form.elements.nome).focus();
   }
@@ -196,6 +197,7 @@
     mount.querySelector("#clientSearch").addEventListener("input", function (event) {
       searchQuery = event.target.value;
       results.innerHTML = renderClientRows();
+      global.EscalaUI?.mount(results);
     });
     results.addEventListener("click", function (event) {
       const button = event.target.closest("button");

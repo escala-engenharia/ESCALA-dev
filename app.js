@@ -908,16 +908,7 @@
       esc(o.empreendimento) +
       '" data-bind="obra.empreendimento" /></div>' +
       '<div class="field field-full"><span class="field-label">Padrão do empreendimento</span>' +
-      renderChoiceCards(
-        [
-          { value: "Econômico", label: "Econômico" },
-          { value: "Médio", label: "Médio" },
-          { value: "Alto", label: "Alto" }
-        ],
-        o.padrao,
-        "obra.padrao",
-        "choice-grid"
-      ) +
+      renderSegmented(["Econômico", "Médio", "Alto"], o.padrao, "obra.padrao", true, "Padrão do empreendimento") +
       "</div>" +
       '<div class="field"><label for="fResp">Responsável pelo projeto</label><input id="fResp" class="input" type="text" autocomplete="name" placeholder="Nome completo" value="' +
       esc(o.responsavel) +
@@ -1842,7 +1833,7 @@
       if (!list.firstElementChild) list.outerHTML = renderEquipList(catalog, equipment, scope, true);
       if (restoreFocus) {
         const target = list.querySelector(".equip-row.active [data-equip-toggle]") ||
-          section.querySelector(".equip-toolbar [data-seg].active");
+          section.querySelector('.equip-toolbar [data-seg].active, .equip-toolbar [aria-checked="true"]');
         target?.focus({ preventScroll: true });
       }
     });
@@ -1856,20 +1847,21 @@
     return { catalog: unitCatalog(unit.kind), equipment: unit.equipments, filter: "unitFilterOnlyActive" };
   }
 
-  function setEquipmentFilter(button, scope) {
-    const group = button.parentElement;
+  function setEquipmentFilter(group, value, scope) {
     const motion = window.EscalaMotion;
     const previous = motion.segmentPosition(group);
     const { catalog, equipment, filter } = equipmentContext(scope);
-    state[filter] = button.dataset.value === "Apenas marcados";
+    state[filter] = value === "Apenas marcados";
     persist();
     group.querySelectorAll("[data-seg]").forEach(function (option) {
-      option.classList.toggle("active", option === button);
-      option.setAttribute("aria-pressed", String(option === button));
+      const selected = option.dataset.value === value;
+      option.classList.toggle("active", selected);
+      option.setAttribute("aria-pressed", String(selected));
     });
-    motion.slideSegment(group, previous);
+    if (previous) motion.slideSegment(group, previous);
     const results = group.closest(".form-section").querySelector(".equip-results");
     results.innerHTML = renderEquipList(catalog, equipment, scope, state[filter]);
+    window.EscalaUI?.equipment(results, toggleEquipment);
     if (!motion.reduced()) motion.enter(results, { duration: 220, opacity: 0.5 });
   }
 
@@ -1891,24 +1883,27 @@
     const el = event.target;
     if (el.matches("select[data-equip-field]")) updateEquipmentField(el);
     if (!el.matches("[data-equip-toggle]")) return;
+    toggleEquipment(el, el.checked);
+  });
+
+  function toggleEquipment(el, checked) {
     const scope = el.dataset.equipToggle;
     const id = el.dataset.id;
     const { catalog, equipment, filter } = equipmentContext(scope);
     if (!equipment[id]) {
       const spec = catalog.find(function (item) { return item.id === id; });
-      equipment[id] = { enabled: el.checked, qty: "1", model: spec?.models[0] || "-", obs: "" };
+      equipment[id] = { enabled: checked, qty: "1", model: spec?.models[0] || "-", obs: "" };
     } else {
-      equipment[id].enabled = el.checked;
+      equipment[id].enabled = checked;
     }
     persist();
     const row = el.closest(".equip-row");
     pendingEquipmentRemoval.delete(row);
-    row.classList.toggle("active", el.checked);
-    row.querySelector(".equip-disclosure").inert = !el.checked;
+    row.classList.toggle("active", checked);
+    row.querySelector(".equip-disclosure").inert = !checked;
     row.closest(".form-section").querySelector(".equip-count").textContent = equipmentCount(catalog, equipment);
-    if (state[filter] && !el.checked) removeFilteredEquipment(row, catalog, equipment, scope);
-  });
-
+    if (state[filter] && !checked) removeFilteredEquipment(row, catalog, equipment, scope);
+  }
   function bindEvents() {
     mount.querySelectorAll("[data-dd]").forEach(function (select) {
       select.addEventListener("change", function () {
@@ -2109,36 +2104,44 @@
       });
     });
 
-    mount.querySelectorAll("[data-seg]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        if (btn.classList.contains("active")) return;
-        const key = btn.dataset.seg;
-        const val = btn.dataset.value;
-        if (key === "ui.unitFilter" || key === "ui.commonFilter") {
-          setEquipmentFilter(btn, key === "ui.unitFilter" ? "unit" : "common");
-          return;
-        }
-        const motion = window.EscalaMotion;
-        const previous = motion.segmentPosition(btn.parentElement);
-        const restoreFocus = document.activeElement === btn;
-        if (key === "unit.kind") {
-          state.unidades[state.activeUnitIndex].kind = val;
-        } else if (key === "unit.systems.central") {
-          state.unidades[state.activeUnitIndex].systems.central = val;
-        } else if (key.startsWith("unit.infra.")) {
-          const sysKey = key.split(".")[2];
-          state.unidades[state.activeUnitIndex].systems[sysKey].infra = val;
-        } else if (key.startsWith("common.infra.")) {
-          const sysKey = key.split(".")[2];
-          areaAtiva().sistemas[sysKey].infra = val;
-        } else {
-          setNested(key, val);
-        }
-        persist();
-        render();
-        const group = mount.querySelector('[data-seg="' + CSS.escape(key) + '"]')?.parentElement;
-        motion.slideSegment(group, previous);
-        if (restoreFocus) group?.querySelector(".active")?.focus({ preventScroll: true });
+    function changeSegment(group, key, val, button) {
+      if (key === "ui.unitFilter" || key === "ui.commonFilter") {
+        setEquipmentFilter(group, val, key === "ui.unitFilter" ? "unit" : "common");
+        return;
+      }
+      const motion = window.EscalaMotion;
+      const previous = button && motion.segmentPosition(group);
+      const restoreFocus = group.contains(document.activeElement);
+      if (key === "unit.kind") {
+        state.unidades[state.activeUnitIndex].kind = val;
+      } else if (key === "unit.systems.central") {
+        state.unidades[state.activeUnitIndex].systems.central = val;
+      } else if (key.startsWith("unit.infra.")) {
+        const sysKey = key.split(".")[2];
+        state.unidades[state.activeUnitIndex].systems[sysKey].infra = val;
+      } else if (key.startsWith("common.infra.")) {
+        const sysKey = key.split(".")[2];
+        areaAtiva().sistemas[sysKey].infra = val;
+      } else {
+        setNested(key, val);
+      }
+      persist();
+      render();
+      const selector = CSS.escape(key);
+      const next = mount.querySelector('[data-group="' + selector + '"]') ||
+        mount.querySelector('[data-seg="' + selector + '"]')?.parentElement;
+      if (previous) motion.slideSegment(next, previous);
+      if (restoreFocus) next?.querySelector('.active, [aria-checked="true"]')?.focus({ preventScroll: true });
+    }
+
+    mount.querySelectorAll(".segmented").forEach(function (group) {
+      const key = group.querySelector("[data-seg]")?.dataset.seg;
+      if (!key) return;
+      if (window.EscalaUI?.segments(group, "seg", (host, val) => changeSegment(host, key, val))) return;
+      group.querySelectorAll("[data-seg]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          if (!button.classList.contains("active")) changeSegment(group, key, button.dataset.value, button);
+        });
       });
     });
 
@@ -2392,7 +2395,7 @@
         }
         if (genStatus) genStatus.textContent = "";
         if (genResultWrap) genResultWrap.hidden = true;
-        linkModal.hidden = false;
+        window.EscalaDialogs.openSheet(linkModal, genChave);
       });
     }
 
@@ -2485,6 +2488,8 @@
     else if (state.step === 2) mount.innerHTML = renderStep3();
     else if (state.step === 3) mount.innerHTML = renderStep4();
     else mount.innerHTML = renderStep5();
+    window.EscalaUI?.mount(mount);
+    window.EscalaUI?.equipment(mount, toggleEquipment);
     bindEvents();
     markStep1Errors();
     markStep4Errors();
@@ -2511,10 +2516,10 @@
 
   if (btnCloseModal && linkModal) {
     btnCloseModal.addEventListener("click", function () {
-      linkModal.hidden = true;
+      window.EscalaDialogs.closeSheet(linkModal);
     });
     linkModal.addEventListener("click", function (e) {
-      if (e.target === linkModal) linkModal.hidden = true;
+      if (e.target === linkModal) window.EscalaDialogs.closeSheet(linkModal);
     });
   }
 

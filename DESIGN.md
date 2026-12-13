@@ -69,7 +69,7 @@ rounded:
 
 As páginas do portal fazem uma transição de opacidade de 420 ms. Nas telas do painel, o conteúdo entra com um deslocamento curto e o cabeçalho permanece no lugar. O Cronograma e suas vistas Árvore, Por pessoa e Workload usam apenas opacidade para manter a grade fixa. Com movimento reduzido, a troca de página continua visível em 360 ms, só com opacidade.
 
-Nas páginas internas do painel, o conteúdo começa com o título em tamanho grande, sem a linha de caminho. Quando ele passa para cima do cabeçalho fixo, seu nome ocupa o lugar de **Painel** ao lado do logo. A etiqueta volta a mostrar **Painel** quando o título grande reaparece. O logo leva à página inicial do painel.
+No Cronograma, o nome do módulo aparece ao lado do logo desde a abertura da página. Esse comportamento também vale até `680px` para Clientes, Briefing Elétrico, Configurações e a lista da Equipe. Nas demais páginas internas, o nome substitui **Painel** quando o título grande sai de vista. O logo leva à página inicial do painel.
 
 ## 2. Color Palette & Roles
 - **Canvas (`{colors.canvas}`):** `#FFFFFF` — Fundo principal da leitura e dos cartões selecionáveis.
@@ -114,7 +114,7 @@ Nas páginas internas do painel, o conteúdo começa com o título em tamanho gr
 - **Single Centered Column:** Largura máxima de `720px` (até `760px` nas listas de equipamentos), centralizada com `padding: 40px 24px 96px`.
 - **Progressive Disclosure:** O formulário revela os detalhes de faseamento, equipamento, gerador, CFTV e pontos de sistemas quando a resposta correspondente torna esses campos aplicáveis.
 - **Breathing Room:** `40px–56px` entre blocos temáticos e divisórias sutis (`1px solid rgba(0, 0, 0, 0.08)`).
-- **Cabeçalho de página igual em todas as páginas do painel.** O conteúdo começa pelo título e, quando houver, pela descrição logo abaixo. Use `--module-head-gap` em `.module-head` para ajustar o espaço até as abas, os filtros e o restante do conteúdo.
+- **Cabeçalhos do painel.** Mantenha um único título visível. Quando o título estiver ao lado do logo, preserve o `h1` para leitores de tela. As fichas individuais mostram o nome completo na área de conteúdo. Use `--module-head-gap` em `.module-head` para ajustar o espaço até as abas.
 - **Pixel inteiro (pixel snapping):** Tudo começa e termina em pixel inteiro. Em monitor comum (escala de 100%, caso do Windows da equipe), um elemento em meio pixel faz o navegador desenhar o conteúdo "entre pixels" e o texto fica borrado. Em telas Retina ou 4K o efeito quase some, então o problema passa despercebido em quem desenha no Mac.
   - **Grade de 4 px:** Espaçamentos, margens, alturas e larguras em múltiplos de `4px` (`8`, `12`, `16`, `24`, `32`, `40`, `48`). Não usar porcentagem ou `vw` direto em margens. Quando a medida for fluida, arredondar: `round(1.25vw, 1px)`.
   - **Altura de linha fixa em px:** Em texto novo, usar pares fixos de tamanho e altura de linha (`11/16`, `12/18`, `13/20`, `15/22`, `16/24`, `21/28`, `36/44`), nunca multiplicadores como `1.5`, que geram `22.5px`.
@@ -141,6 +141,8 @@ Nas páginas internas do painel, o conteúdo começa com o título em tamanho gr
 - **Breakpoint principal:** `680px`.
 - **Mobile Adaptation:** As grades se reorganizam em uma coluna. Os cartões **Sim** e **Não** da confirmação de tensão ficam lado a lado, com quebra de linha no texto.
 - **Cabeçalhos em janelas estreitas.** Testar nas larguras intermediárias e no celular, com as fontes disponíveis em **Aparência**. Manter o logo, o nome da página e os controles legíveis, com foco visível e sem rolagem horizontal. Quando faltarem alguns pixels, reorganizar o grupo inteiro de controles em outra linha.
+- **Uso do espaço no celular.** O cabeçalho do painel agrupa os atalhos no menu à direita. No cronograma, a primeira faixa reúne Equipe, Pessoal e a visualização ativa. A segunda contém busca, filtros, colunas ou métrica e o menu Visualização. Este menu também reúne as ações de nível, a data de referência e Desfazer. A ficha de tarefa usa a área abaixo do cabeçalho.
+- **Componentes Vítrea.** A integração com a versão 1.1 está documentada em [ui/README.md](ui/README.md). Preserve a marca, o fundo, a tipografia e os estados da Escala. Mantenha os controles específicos que exigem validação, arquivos, conteúdo descritivo ou edição da grade.
 - **Cabeçalho do Briefing.** Até `768px`, a marca fica na primeira linha e as cinco etapas ficam juntas na segunda. Até `480px`, o número fica acima do rótulo e cada etapa tem pelo menos `44px` de altura. A etapa atual mantém o realce em verde-petróleo.
 - **Confirmação do empreendimento.** Até `680px`, os botões ficam centralizados, um abaixo do outro. **Confirmar empreendimento e começar** vem primeiro, seguido de **Trocar chave**.
 

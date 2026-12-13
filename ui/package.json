@@ -1,0 +1,16 @@
+{
+  "name": "escala-controles",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vitrea-glass": "file:vendor/vitrea-glass-1.1.0.tgz"
+  },
+  "devDependencies": {
+    "vite": "8.4.2"
+  }
+}

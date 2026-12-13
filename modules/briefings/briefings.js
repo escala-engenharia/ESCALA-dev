@@ -269,6 +269,7 @@
     const project = S.findProjectByKey(S.briefingKey(sub));
     detailActions.hidden = !project;
     detailActions.innerHTML = project ? projectBriefingControls(project) : "";
+    global.EscalaUI?.mount(detailActions);
     bindProjectControls(detailActions, ctx);
 
     const unitBlocks = (sub.unidades || [])
@@ -377,7 +378,8 @@
       "</div>" +
       "</div>";
 
-    detailModal.hidden = false;
+    global.EscalaUI?.mount(detailBody);
+    global.EscalaDialogs.openSheet(detailModal, document.getElementById("btnCloseDetail"));
     detailBody.parentElement.scrollTop = 0;
 
     const btnDetailPrint = document.getElementById("btnDetailPrint");

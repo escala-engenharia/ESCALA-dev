@@ -251,6 +251,7 @@ function renderDashboard(person, tasks, data, stages) {
       });
       motion.slideSegment(toolbar, previous);
       cards.innerHTML = renderWorkGroups(groups, button.dataset.status);
+      window.EscalaUI?.mount(cards);
     });
   };
   return {

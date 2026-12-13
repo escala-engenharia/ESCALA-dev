@@ -102,6 +102,7 @@
       '<div class="modal-actions"><button type="button" class="btn-secondary" data-g-close>Cancelar</button>' +
       '<button type="submit" class="btn-primary">Salvar atividade</button></div></form>';
 
+    window.EscalaUI?.mount(dialog);
     const form = dialog.querySelector("form");
     const list = dialog.querySelector(".gantt-detail-subtasks ul");
     const error = dialog.querySelector('[role="alert"]');
@@ -307,6 +308,7 @@
       btnToggleAdd.addEventListener("click", function () {
         showAddForm = !showAddForm;
         ctx.render();
+        document.getElementById(showAddForm ? "gGroup" : "btnToggleAddGantt")?.focus();
       });
     }
 
@@ -419,7 +421,7 @@
         label: "Gantt da equipe",
         icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h8m-4 6h10m-6 6h8M4 3v18"/></svg>',
         render: function () {
-          return '<iframe class="gantt-team-frame" src="modules/privado/gantt-semanal.html?v=20261211-43" title="Gantt semanal da equipe"></iframe>' +
+          return '<iframe class="gantt-team-frame" src="modules/privado/gantt-semanal.html?v=20261213-2" title="Gantt semanal da equipe"></iframe>' +
             '<div class="gantt-horizontal-bar"><div class="gantt-horizontal-scroll" role="region" tabindex="0" aria-label="Rolagem horizontal do Gantt"><div></div></div></div>';
         }
       },
