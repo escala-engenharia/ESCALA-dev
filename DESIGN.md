@@ -208,6 +208,10 @@ Os tipos com edifícios podem detalhar o edifício garagem e o zoneamento dos el
 
 ### Cabeçalho das páginas e equipe
 
+- O painel usa até `1104px` de largura, com o logo e os títulos alinhados. A grade do Cronograma continua ocupando a largura disponível.
+- A página inicial reúne os módulos disponíveis em uma lista com ícones e descrições. Em telas de até `960px`, a lista passa para cima do resumo, em duas colunas. Até `680px`, os módulos ficam em uma coluna.
+- Os totais por status ficam acima de **Atividade recente** e levam ao Briefing Elétrico. Cada linha de obra abre o empreendimento correspondente.
+- **Equipe** reúne a busca por nome e o painel do colaborador. Em telas de até `1000px`, **Trocar pessoa** abre a lista. Os links individuais continuam selecionando o colaborador na mesma tela.
 - O cabeçalho de cada página do painel começa pelo título, conforme a regra da seção 5.
 - A página inicial do painel cumprimenta pelo nome ("Bom dia, Adriano.") quando a pessoa se identificou em **Configurações → Aparência → Você**. A escolha fica no `localStorage` (`escala_eu`).
 - O perfil em **Equipe** mostra indicadores das tarefas de execução atribuídas à pessoa no Gantt. Fases, agrupamentos, modelos, ausências e fases inativas ficam fora da contagem. **Em aberto** inclui **Em atraso**, seguindo a data de referência do cronograma.

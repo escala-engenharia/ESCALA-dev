@@ -405,8 +405,9 @@
     try {
       global.localStorage.setItem(key, JSON.stringify(list));
     } catch (_) {
-      /* ignore quota errors */
+      return false;
     }
+    return true;
   }
 
   function getProjects() {
@@ -428,7 +429,7 @@
   }
 
   function saveProjects(list) {
-    saveList(KEYS.projects, list);
+    return saveList(KEYS.projects, list);
   }
 
   function getClients() {
@@ -584,13 +585,13 @@
   }
 
   function saveSubmissions(list) {
-    saveList(KEYS.submissions, list);
+    return saveList(KEYS.submissions, list);
   }
 
   function addSubmission(payload) {
     const list = getSubmissions();
     list.unshift(payload);
-    saveSubmissions(list);
+    if (!saveSubmissions(list)) throw new Error("Falha ao salvar o briefing.");
     if (payload.acesso && payload.acesso.chave) {
       const targetKey = String(payload.acesso.chave).toUpperCase();
       const projects = getProjects();

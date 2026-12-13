@@ -13,18 +13,30 @@ const daysFormat = new Intl.NumberFormat('pt-BR', {
   style: 'unit', unit: 'day', unitDisplay: 'long', maximumFractionDigits: 1
 });
 
-function render(assigned, people) {
-  return '<form class="equipe-form" id="equipeForm">' +
+function initials(name) {
+  const words = name.trim().split(/\s+/);
+  return esc((words[0][0] + (words.length > 1 ? words.at(-1)[0] : '')).toUpperCase());
+}
+
+function renderDirectory(assigned, people, current) {
+  const entries = people.map(person => {
+    const active = current?.id === person.id;
+    return '<li><a href="#/equipe/' + esc(encodeURIComponent(person.id)) + '"' +
+      (active ? ' aria-current="page"' : '') + '><span class="equipe-avatar" aria-hidden="true">' +
+      initials(person.name) + '</span><span><strong>' + esc(person.name) + '</strong><small>' +
+      taskCount(assigned.get(person.id)?.length || 0) + '</small></span></a></li>';
+  }).join('');
+  return '<aside class="equipe-directory"><div class="equipe-heading">' +
+    '<h1 class="admin-title">Equipe</h1><span class="filter-count">' + people.length + '</span>' +
+    '<button type="button" id="equipeSwitch" aria-expanded="false" aria-controls="equipeRoster">Trocar pessoa</button>' +
+    '<button type="button" id="equipeAdd" aria-label="Adicionar pessoa" title="Adicionar pessoa" aria-expanded="false" aria-controls="equipeForm">+</button></div>' +
+    '<form class="equipe-form" id="equipeForm" hidden>' +
     '<label class="field">Nome da pessoa<input class="input" name="person" maxlength="100" required></label>' +
     '<button class="btn-primary btn-compact" type="submit">Adicionar pessoa</button>' +
     '<p id="equipeFeedback" role="status"></p></form>' +
-    '<ul class="admin-list equipe-list" aria-label="Pessoas cadastradas">' +
-    people.map(person => {
-      const url = '#/equipe/' + encodeURIComponent(person.id);
-      return '<li><div><a class="equipe-task-link" href="' + url + '">' + esc(person.name) + '</a>' +
-        '<div class="admin-row-meta">' + taskCount(assigned.get(person.id)?.length || 0) + '</div></div>' +
-        '<a class="btn-secondary-sm" href="' + url + '">Abrir painel →</a></li>';
-    }).join('') + '</ul>';
+    '<div id="equipeRoster"><input class="input" type="search" id="equipeSearch" aria-label="Buscar na equipe" placeholder="Buscar na equipe">' +
+    '<ul class="equipe-list" aria-label="Pessoas cadastradas">' + entries + '</ul>' +
+    '<p class="admin-sub" id="equipeEmpty" role="status" hidden>Nenhuma pessoa encontrada.</p></div></aside>';
 }
 
 function renderBirthday(person) {
@@ -202,8 +214,8 @@ function renderWorkGroups(groups, filter) {
 }
 
 function renderDashboard(person, tasks, data, stages) {
-  const title = '<header class="module-head equipe-head"><h1 class="admin-title">' +
-    esc(person.name) + '</h1>' + renderBirthday(person) + '</header>';
+  const title = '<header class="module-head equipe-head"><h2>' +
+    esc(person.name) + '</h2>' + renderBirthday(person) + '</header>';
 
   const priority = { late: 0, open: 1, done: 2 };
   const index = new Map(data.tree.map(task => [task.uid, task]));
@@ -266,15 +278,29 @@ function renderPage(personId) {
   const people = team.include(data.tree.map(task => task.person));
   const assigned = Map.groupBy(data.tree.filter(task => !task.sec && !inactive.has(task.uid)),
     task => team.memberId(task.personId || task.person));
-  if (!personId || personId === 'pessoas') return {
-    section: { bind },
-    html: '<header class="module-head"><h1 class="admin-title">Equipe</h1></header>' + render(assigned, people)
-  };
   let id;
-  try { id = team.memberId(decodeURIComponent(personId)); } catch { /* Rota inválida. */ }
-  const person = people.find(member => member.id === id);
-  if (!person) return { html: '<h1 class="admin-title">Colaborador não encontrado</h1>' };
-  return renderDashboard(person, assigned.get(person.id) || [], data, projectStages(base.tree));
+  const direct = personId && personId !== 'pessoas';
+  if (direct) {
+    try { id = team.memberId(decodeURIComponent(personId)); } catch { /* Rota inválida. */ }
+  } else {
+    id = window.EscalaAniversario?.mePerson()?.id;
+  }
+  const person = people.find(member => member.id === id) || (!direct && people[0]);
+  const dashboard = person ? renderDashboard(person, assigned.get(person.id) || [], data, projectStages(base.tree)) :
+    { html: '<p class="admin-sub">' + (people.length ? 'Colaborador não encontrado. Selecione outra pessoa.' : 'Adicione a primeira pessoa à equipe.') + '</p>' };
+  const previous = document.querySelector('.equipe-directory');
+  const query = previous?.querySelector('#equipeSearch').value || '';
+  const scroll = previous?.querySelector('.equipe-list').scrollTop || 0;
+  const restoreFocus = previous?.contains(document.activeElement);
+  return {
+    title: person ? person.name + ' · Equipe' : 'Equipe',
+    html: '<div class="equipe-layout">' + renderDirectory(assigned, people, person) +
+      '<section class="equipe-profile" aria-label="Painel do colaborador">' + dashboard.html + '</section></div>',
+    section: { bind(mount, ctx) {
+      bindDirectory(mount, ctx, query, scroll, restoreFocus);
+      dashboard.section?.bind(mount, ctx);
+    } }
+  };
 }
 
 function bindBirthday(mount, ctx) {
@@ -297,9 +323,55 @@ function bindBirthday(mount, ctx) {
   input.addEventListener('keydown', event => { if (event.key === 'Enter') input.blur(); });
 }
 
-function bind(mount, ctx) {
+function bindDirectory(mount, ctx, query, scroll, restoreFocus) {
   const form = mount.querySelector('#equipeForm');
-  form.onsubmit = event => {
+  const add = mount.querySelector('#equipeAdd');
+  const toggle = mount.querySelector('#equipeSwitch');
+  const search = mount.querySelector('#equipeSearch');
+  const list = mount.querySelector('.equipe-list');
+  const active = list.querySelector('[aria-current]');
+  const normalize = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  function filter() {
+    const q = normalize(search.value);
+    for (const row of list.children) row.hidden = !normalize(row.querySelector('strong').textContent).includes(q);
+    mount.querySelector('#equipeEmpty').hidden = !!list.querySelector('li:not([hidden])');
+  }
+  search.value = query;
+  search.oninput = filter;
+  filter();
+  if (active?.parentElement.hidden) { search.value = ''; filter(); }
+  function reveal() {
+    if (!active || !list.clientHeight) return;
+    const top = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (top < 0 || top + active.offsetHeight > list.clientHeight) list.scrollTop += top - list.clientHeight / 2;
+  }
+  list.scrollTop = scroll;
+  reveal();
+  if (restoreFocus) (list.clientHeight ? active : toggle)?.focus({ preventScroll: true });
+  toggle.onclick = () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Fechar lista' : 'Trocar pessoa';
+    if (open) { reveal(); search.focus(); }
+  };
+  active?.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (toggle.getAttribute('aria-expanded') === 'true') { toggle.click(); toggle.focus(); }
+  });
+  add.onclick = () => {
+    form.hidden = !form.hidden;
+    add.setAttribute('aria-expanded', String(!form.hidden));
+    add.setAttribute('aria-label', form.hidden ? 'Adicionar pessoa' : 'Cancelar cadastro');
+    add.title = add.getAttribute('aria-label');
+    add.textContent = form.hidden ? '+' : '×';
+    if (!form.hidden) form.elements.person.focus();
+  };
+  mount.querySelector('.equipe-directory').onkeydown = event => {
+    if (event.key !== 'Escape') return;
+    if (form.contains(event.target)) { add.click(); add.focus(); }
+    else if (!search.value && toggle.getAttribute('aria-expanded') === 'true') { toggle.click(); toggle.focus(); }
+  };
+  form.onsubmit = async event => {
     event.preventDefault();
     const name = form.elements.person.value.trim();
     const feedback = mount.querySelector('#equipeFeedback');
@@ -308,15 +380,18 @@ function bind(mount, ctx) {
       feedback.textContent = 'Essa pessoa já está na equipe.';
       return;
     }
-    try { team.include([name], { requireWrite: true }); } catch { feedback.textContent = 'Não foi possível guardar a pessoa neste navegador.'; return; }
-    ctx.render();
-    mount.querySelector('#equipeForm input').focus();
+    const saved = await window.EscalaMotion.saveAction(form.querySelector('button[type="submit"]'),
+      () => team.include([name], { requireWrite: true }),
+      () => { feedback.textContent = 'Não foi possível guardar a pessoa neste navegador.'; });
+    if (!saved || !form.isConnected) return;
+    search.value = '';
+    ctx.go('equipe/' + encodeURIComponent(team.memberId(name)));
     ctx.toast('Pessoa adicionada à equipe.');
   };
 }
 
 window.EscalaModules.push({
   id: 'equipe', order: 91, title: 'Equipe', kicker: 'Pessoas',
-  description: 'Painel de tarefas e empreendimentos de cada colaborador.',
+  description: 'Tarefas e obras de cada colaborador.',
   renderPage
 });

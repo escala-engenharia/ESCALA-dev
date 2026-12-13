@@ -50,6 +50,12 @@
   };
 
   let searchQuery = "";
+  let searchLayer = "";
+  const layers = [
+    { label: "Obra", path: "M3 21h18M5 21V3h10v18M15 9h4v12M9 7h2M9 11h2M9 15h2" },
+    { label: "Chave", path: "M14 13a6 6 0 1 0-3-3l-8 8v3h4v-3h3v-2zM17 7h.01" },
+    { label: "Cliente", path: "M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21a8 8 0 0 1 16 0" }
+  ];
   let statusFilter = "Todos";
   let activeDetailSub = null;
 
@@ -192,7 +198,7 @@
     );
   }
 
-  function renderObras() {
+  function obraResults() {
     const projects = S.getProjects();
     const subs = S.getSubmissions();
     const clients = new Map(S.getClients().map(function (client) { return [client.id, client]; }));
@@ -201,19 +207,33 @@
     projects.forEach(function (p) { knownKeys[String(p.chave || "").toUpperCase()] = true; });
     const q = searchQuery.trim().toLowerCase();
 
+    const suggestions = new Map();
+    function matches(obra, chave, cliente, extra) {
+      if (!q) return true;
+      const fields = [[obra], [chave], cliente];
+      const values = searchLayer ? fields[layers.findIndex(l => l.label === searchLayer)] : [chave, ...cliente, obra, ...extra];
+      if (!values.join(" ").toLowerCase().includes(q)) return false;
+      fields.forEach((group, i) => {
+        const label = layers[i].label;
+        if (searchLayer && label !== searchLayer) return;
+        group.forEach(value => {
+          if (value && String(value).toLowerCase().includes(q)) suggestions.set(label + ":" + value, { label, value: String(value) });
+        });
+      });
+      return true;
+    }
+
     const filtered = projects.filter(function (p) {
       const matchStatus = statusFilter === "Todos" || p.status === statusFilter;
       const client = clients.get(p.clientId);
-      const hay = [p.chave, p.proprietario, p.empreendimento, p.cidadeUf, p.responsavel, client && client.nome].join(" ").toLowerCase();
-      return matchStatus && (!q || hay.indexOf(q) !== -1);
+      return matchStatus && matches(p.empreendimento, p.chave, [p.proprietario, client?.nome], [p.cidadeUf, p.responsavel]);
     });
 
     const orphans = subs.filter(function (s) {
       if (knownKeys[S.briefingKey(s)]) return false;
       if (statusFilter !== "Todos" && statusFilter !== "Recebido") return false;
       const o = s.obra || {};
-      const hay = [S.briefingKey(s), o.proprietario, o.empreendimento, o.cidadeUf].join(" ").toLowerCase();
-      return !q || hay.indexOf(q) !== -1;
+      return matches(o.empreendimento, S.briefingKey(s), [o.proprietario], [o.cidadeUf]);
     });
 
     const orphanHtml = orphans.length
@@ -228,9 +248,16 @@
       ? filtered.map(function (p) { return renderObraRow(p, byKey.get(String(p.chave || "").trim().toUpperCase()), clients.get(p.clientId)); }).join("")
       : '<div class="admin-empty">Nenhuma obra encontrada com este filtro.</div>';
 
+    const html = orphanHtml + (orphanHtml ? '<h2 class="section-label">Obras</h2>' : "") +
+      '<div class="admin-list">' + rowsHtml + "</div>";
+    return { projects, html, suggestions: [...suggestions.values()] };
+  }
+
+  function renderObras() {
+    const { projects, html } = obraResults();
     return (
       '<div class="admin-toolbar">' +
-      '<input type="search" class="input admin-search" id="projSearch" placeholder="Buscar obra, chave ou cliente..." value="' + esc(searchQuery) + '" />' +
+      global.EscalaSearch.field("projSearch", "Buscar obra, chave ou cliente", searchQuery, layers) +
       '<div class="segmented admin-filter" role="group" aria-label="Filtrar por status">' +
       ["Todos", "Aguardando", "Recebido", "Aprovado"]
         .map(function (st) {
@@ -246,9 +273,7 @@
       '<button type="button" class="btn-primary btn-compact" id="btnOpenNewProj">+ Nova obra</button>' +
       "</div>" +
       "</div>" +
-      orphanHtml +
-      (orphanHtml ? '<h2 class="section-label">Obras</h2>' : "") +
-      '<div class="admin-list">' + rowsHtml + "</div>"
+      '<div id="obraResults" style="display:contents">' + html + '</div>'
     );
   }
 
@@ -424,15 +449,15 @@
       });
     }
 
-    const projSearch = document.getElementById("projSearch");
-    if (projSearch) {
-      projSearch.addEventListener("input", function () {
-        searchQuery = projSearch.value;
-        ctx.render();
-        const el = document.getElementById("projSearch");
-        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-      });
-    }
+    const results = mount.querySelector("#obraResults");
+    global.EscalaSearch.bind(mount.querySelector("#projSearch"), searchLayer, (query, layer) => {
+      searchQuery = query;
+      searchLayer = layer;
+      const { html, suggestions } = obraResults();
+      results.innerHTML = html;
+      bindRows(results, ctx);
+      return suggestions;
+    });
 
     mount.querySelectorAll("[data-status-filter]").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -448,6 +473,11 @@
       });
     });
 
+    bindRows(results, ctx);
+    bindImport(ctx);
+  }
+
+  function bindRows(mount, ctx) {
     bindProjectControls(mount, ctx);
 
     mount.querySelectorAll("[data-del-proj]").forEach(function (btn) {
@@ -514,6 +544,9 @@
       });
     });
 
+  }
+
+  function bindImport(ctx) {
     const importJsonInput = document.getElementById("importJsonInput");
     if (importJsonInput) {
       importJsonInput.addEventListener("change", function () {
@@ -600,13 +633,12 @@
 
   function stat() {
     const projects = S.getProjects();
-    const waiting = projects.filter(function (p) { return p.status === "Aguardando"; }).length;
-    const received = projects.filter(function (p) { return p.status === "Recebido"; }).length;
-    return {
-      value: projects.length,
-      label: projects.length === 1 ? "obra cadastrada" : "obras cadastradas",
-      detail: waiting + " aguardando cliente · " + received + " para revisar"
-    };
+    const counts = new Map(["Aguardando", "Recebido", "Aprovado"].map(status => [status, 0]));
+    projects.forEach(({ status }) => {
+      const name = status || "Sem status";
+      counts.set(name, (counts.get(name) || 0) + 1);
+    });
+    return { value: projects.length, label: projects.length === 1 ? "Obra" : "Obras", counts };
   }
 
   function activity() {
@@ -621,8 +653,10 @@
     S.getProjects().forEach(function (p) {
       items.push({
         at: p.updatedAt,
-        text: "Obra " + p.chave + " · " + p.empreendimento + " · " + p.status,
-        route: "briefing"
+        key: p.chave,
+        text: p.empreendimento,
+        status: p.status,
+        route: "empreendimento/" + encodeURIComponent(p.id)
       });
     });
     return items;
@@ -640,7 +674,7 @@
     order: 10,
     title: "Briefing Elétrico",
     kicker: "Obras",
-    description: "Chaves das obras, links para o cliente e fichas recebidas.",
+    description: "Chaves, links das obras e fichas recebidas.",
     stat: stat,
     activity: activity,
     sections: [{ id: "obras", label: "Obras", render: renderObras, bind: bindObras }]

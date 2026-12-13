@@ -182,10 +182,15 @@ function setColVis(key, on) {
 }
 function setAllCols(mode) {
   visibleCols = new Set(mode === 'all' ? COLS_DEF.filter(c => !c.fixed).map(c => c.key) : layout.visible);
-  saveVisCols(); applyColWidths(); renderColsMenu(); render();
+  saveVisCols(); applyColWidths(); syncColsMenu(); render();
+}
+function syncColsMenu() {
+  ganttControl('wColsMenu').querySelectorAll('input').forEach(input => {
+    input.checked = visibleCols.has(input.value);
+  });
 }
 function renderColsMenu() {
-  const m = ganttControl('wColsMenu');
+  const m = ganttControl('wColsMenu')?.querySelector('.w-menu-body');
   if (!m) return;
   const opts = COLS_DEF.filter(c => !c.fixed).map(c => `
     <label class="w-cols-opt">
@@ -403,16 +408,18 @@ function openMenu(btn, uid) {
   document.getElementById('mMileTxt').textContent = it.milestone ? 'Converter em tarefa' : 'Converter em marco';
   document.getElementById('mClearDep').style.display = (it.deps && it.deps.length) ? 'flex' : 'none';
   const menu = document.getElementById('wCtx');
-  menu.classList.remove('hidden');
+  if (!menu.matches(':popover-open')) menu.showPopover();
   const rect = btn.getBoundingClientRect();
-  let left = Math.min(window.innerWidth - 215, rect.left), top = rect.bottom + 4;
+  const left = centeredLeft(rect, menu);
+  let top = rect.bottom + 4;
   if (top + 230 > window.innerHeight) top = Math.max(8, rect.top - 234);
-  menu.style.left = Math.max(8, left) + 'px';
+  menu.style.left = left + 'px';
   menu.style.top = top + 'px';
+  motion.popup(menu, rect);
 }
 
 function menuAction(act, val) {
-  document.getElementById('wCtx').classList.add('hidden');
+  document.getElementById('wCtx').hidePopover();
   const found = findItem(ctxTarget); if (!found) return;
   const { sec, arr, idx, it } = found;
   if (act === 'lock') { pushUndo(); it.locked = !it.locked; syncPeer(it); }
@@ -558,15 +565,15 @@ function animateTree(change) {
     const prev = before.get(treeRowKey(row));
     if (!prev) {
       row.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 220, delay: Math.min(entering++, 12) * 14, easing: TREE_EASE, fill: 'backwards' });
+        { duration: 220 / motion.speed, delay: Math.min(entering++, 12) * 14 / motion.speed, easing: TREE_EASE, fill: 'backwards' });
       continue;
     }
     const dy = prev.top - row.getBoundingClientRect().top;
-    if (Math.abs(dy) > 0.5) row.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 220, easing: TREE_EASE });
+    if (Math.abs(dy) > 0.5) row.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 220 / motion.speed, easing: TREE_EASE });
     const caret = treeCaret(row);
     if (caret && prev.open !== null && prev.open !== caretOpen(caret)) {
       const icon = caret.querySelector('.w-caret-icon') || caret;
-      icon.animate([{ transform: prev.open ? 'rotate(90deg)' : 'none' }, { transform: caretOpen(caret) ? 'rotate(90deg)' : 'none' }], { duration: 200, easing: TREE_EASE });
+      icon.animate([{ transform: prev.open ? 'rotate(90deg)' : 'none' }, { transform: caretOpen(caret) ? 'rotate(90deg)' : 'none' }], { duration: 200 / motion.speed, easing: TREE_EASE });
     }
   }
 }
@@ -1169,9 +1176,18 @@ function renamePanelTask(uid, title) {
   render();
 }
 
+const motion = window.EscalaMotion;
+
+// Os controles da grade e do painel de detalhes podem estar em documentos distintos.
+function centeredLeft(rect, panel, frameLeft = 0, width = panel.offsetWidth, gutter = 6) {
+  const viewport = panel.ownerDocument.documentElement.clientWidth;
+  const left = frameLeft + rect.left + (rect.width - width) / 2;
+  return Math.round(Math.max(gutter, Math.min(left, viewport - width - gutter)));
+}
+
 function positionGridPopover(popover, x, y) {
   const viewport = ganttVisibleBounds();
-  const { width, height } = popover.getBoundingClientRect();
+  const width = popover.offsetWidth, height = popover.offsetHeight;
   popover.style.left = `${Math.max(6, Math.min(x, window.innerWidth - width - 6))}px`;
   popover.style.top = `${Math.max(viewport.top + 6, Math.min(y, viewport.bottom - height - 6))}px`;
 }
@@ -1206,7 +1222,9 @@ function openTreeMenu(event, uid) {
   menu.querySelectorAll('button').forEach(button => { button.disabled = Boolean(blocked[button.dataset.action]); });
   if (!menu.matches(':popover-open')) menu.showPopover();
   const rect = event.target.getBoundingClientRect();
-  positionGridPopover(menu, event.clientX || rect.left, event.clientY || rect.bottom);
+  const x = event.clientX || rect.left, y = event.clientY || rect.bottom;
+  positionGridPopover(menu, Math.round(x - menu.offsetWidth / 2), y);
+  motion.popup(menu, { x: x - 8, y: y - 8, width: 16, height: 16 });
   menu.querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
 }
 
@@ -1270,7 +1288,8 @@ function openCellCalendar(cell, item, field) {
   renderCellCalendar();
   if (!calendar.matches(':popover-open')) calendar.showPopover();
   const rect = cell.getBoundingClientRect();
-  positionGridPopover(calendar, rect.left, rect.bottom + 5);
+  positionGridPopover(calendar, centeredLeft(rect, calendar), rect.bottom + 5);
+  motion.popup(calendar, rect, true);
   (calendar.querySelector('[aria-current="date"]') || calendar.querySelector('[data-date]'))?.focus({ preventScroll: true });
 }
 
@@ -1603,11 +1622,11 @@ function openTeamPicker(anchor, item) {
   const rect = anchor.getBoundingClientRect();
   const host = picker.ownerDocument.defaultView;
   if (host === window) {
-    positionGridPopover(picker, rect.left, rect.bottom + 5);
+    positionGridPopover(picker, centeredLeft(rect, picker), rect.bottom + 5);
   } else {
     const frameRect = anchor.ownerDocument === document ? window.frameElement.getBoundingClientRect() : { left: 0, top: 0 };
-    const { width, height } = picker.getBoundingClientRect();
-    picker.style.left = `${Math.max(6, Math.min(rect.left + frameRect.left, host.innerWidth - width - 6))}px`;
+    const height = picker.offsetHeight;
+    picker.style.left = centeredLeft(rect, picker, frameRect.left) + 'px';
     picker.style.top = `${Math.max(6, Math.min(rect.bottom + frameRect.top + 5, host.innerHeight - height - 6))}px`;
   }
   choices.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
@@ -1806,7 +1825,9 @@ function scrollToReference(behavior = 'smooth') {
   const header = ganttHeader();
   const reference = header?.querySelector('[data-reference-day]');
   if (!reference) return;
-  const left = reference.getBoundingClientRect().left - header.lastElementChild.getBoundingClientRect().left;
+  // A folha de estilos do cabeçalho fixo pode ainda estar carregando na abertura.
+  // Use a mesma coluna da linha de referência, sem medir o cabeçalho sem estilo.
+  const left = Number(reference.dataset.referenceDay) * DAY_W;
   const reduced = siteReduced();
   scroll.scrollTo({ left: left - DAY_W * 3, behavior: reduced ? 'instant' : behavior });
 }
@@ -2037,7 +2058,7 @@ function render() {
     const el = document.createElement('div'); el.style.width = DAY_W + 'px';
     el.className = 'flex items-center justify-center shrink-0 text-[10px]' + (isMon ? ' border-l border-[var(--w-mon)]' : '');
     el.title = fmtGanttDate(toYMD(d));
-    if (isT) { el.dataset.referenceDay = ''; el.classList.add('w-today-head'); }
+    if (isT) { el.dataset.referenceDay = todayIdx; el.classList.add('w-today-head'); }
     const dateClass = isT ? 'bg-[#f97316] text-white font-bold rounded-full px-1 leading-4' : isWeekend ? 'w-weekend-date' : '';
     el.innerHTML = `<span class="${dateClass}">${d.getDate()}</span>`;
     dRow.appendChild(el);
@@ -2268,7 +2289,7 @@ function mountGanttHeader(frame) {
   pinnedHead.className = 'gantt-pinned-head';
   const shadow = pinnedHead.attachShadow({ mode: 'open' });
   window.parent.EscalaMotion?.applyTo(pinnedHead);
-  for (const file of ['../../styles.css?v=20261211-30', 'gantt-utilitarios.css', 'gantt-semanal.css?v=20261211-27']) {
+  for (const file of ['../../styles.css?v=20261213-16', 'gantt-utilitarios.css', 'gantt-semanal.css?v=20261213-12']) {
     const link = hostDocument.createElement('link');
     link.rel = 'stylesheet';
     link.href = new URL(file, window.location.href).href;
@@ -2315,15 +2336,68 @@ function mountGanttHeader(frame) {
   renderColsMenu();
   ganttControls.querySelectorAll('.w-toolbar [popovertarget]').forEach(button => {
     const panel = button.popoverTargetElement;
+    const animate = motion.stretch(button, panel, panel.querySelector('.w-menu-body'));
+    let byKey = false;
+    const keyboard = event => { byKey = event.type === 'keydown'; };
+    for (const element of [button, panel]) {
+      element.addEventListener('keydown', keyboard);
+      element.addEventListener('pointerdown', keyboard);
+    }
+    const closeOnFocusOut = ({ relatedTarget }) => {
+      if (relatedTarget && !button.contains(relatedTarget) && !panel.contains(relatedTarget) && panel.matches(':popover-open')) {
+        panel.hidePopover();
+      }
+    };
+    button.addEventListener('focusout', closeOnFocusOut);
+    panel.addEventListener('focusout', closeOnFocusOut);
+    panel.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      panel.hidePopover();
+      button.focus({ preventScroll: true });
+    });
     panel.addEventListener('beforetoggle', event => {
-      if (event.newState !== 'open') return;
+      const opening = event.newState === 'open';
+      button.setAttribute('aria-expanded', String(opening));
+      if (!opening) {
+        animate(false, null, byKey);
+        byKey = false;
+        return;
+      }
       const anchor = button.getBoundingClientRect();
-      const host = button.ownerDocument.defaultView;
-      const panelWidth = parseFloat(host.getComputedStyle(panel).width);
-      panel.style.left = Math.max(8, Math.min(anchor.left, host.innerWidth - panelWidth - 8)) + 'px';
-      panel.style.top = anchor.bottom + 5 + 'px';
+      const host = button.ownerDocument;
+      const viewportWidth = host.documentElement.clientWidth;
+      const preferredWidth = parseFloat(host.defaultView.getComputedStyle(panel).getPropertyValue('--menu-width'));
+      const gutter = 12;
+      const panelWidth = Math.min(preferredWidth, viewportWidth - 2 * gutter);
+      const anchorCenter = anchor.left + anchor.width / 2;
+      const left = centeredLeft(anchor, panel, 0, panelWidth, gutter);
+      // Uma reabertura durante o retorno ainda encontra o botão deslocado.
+      const sag = parseFloat(button.style.translate.split(' ')[1]) || 0;
+      const top = Math.round(anchor.bottom - sag + motion.gapToButton);
+      panel.style.left = left + 'px';
+      panel.style.top = top + 'px';
+      panel.style.setProperty('--menu-size', panelWidth + 'px');
+      panel.style.setProperty('--menu-top', top + 'px');
+      animate(true, {
+        width: panelWidth,
+        origin: anchor.width,
+        offset: anchorCenter - left - panelWidth / 2,
+        radius: parseFloat(host.defaultView.getComputedStyle(panel).getPropertyValue('--radius-md')) || 12
+      }, byKey);
+      byKey = false;
     });
   });
+  const gridRoot = document.getElementById('wRoot');
+  for (const name of ['pointerover', 'pointerout', 'focusin', 'focusout']) {
+    gridRoot.addEventListener(name, event => {
+      const bar = event.target.closest('.wl-bar, .g-row');
+      if (!bar || bar.contains(event.relatedTarget)) return;
+      const opening = name === 'pointerover' || name === 'focusin';
+      if (!opening && (name === 'pointerout' ? bar.matches(':focus-within') : bar.matches(':hover'))) return;
+      motion.actions(bar.querySelector('.wl-bar-act, .g-bar-tools'), opening);
+    });
+  }
   const sel = ganttControl('wPerson');
   ganttControl('wSearch').addEventListener('input', render);
   sel.addEventListener('change', render);
@@ -2487,7 +2561,7 @@ function mountGanttHeader(frame) {
   document.querySelector('.gantt-scroll').addEventListener('scroll', () => { hideWorkloadTip(); hideGridPopovers(); }, { passive: true });
   document.addEventListener('click', (e) => {
     const m = document.getElementById('wCtx');
-    if (!m.classList.contains('hidden') && !m.contains(e.target) && !e.target.closest('.wrench-btn')) m.classList.add('hidden');
+    if (m.matches(':popover-open') && !m.contains(e.target) && !e.target.closest('.wrench-btn')) m.hidePopover();
     if (teamPicker.matches(':popover-open') && !ownerEdit?.anchor.contains(e.target) && !teamPicker.contains(e.target)) teamPicker.hidePopover();
   });
   document.addEventListener('keydown', (e) => {
@@ -2516,7 +2590,7 @@ function mountGanttHeader(frame) {
     if (document.querySelector('dialog[open]') || e.target.matches('input, textarea')) return;
     if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z') { e.preventDefault(); undo(); }
     else if (e.key==='Escape') {
-      document.getElementById('wCtx').classList.add('hidden');
+      document.getElementById('wCtx').hidePopover();
       cancelLinkMode();
     }
   });
@@ -2534,7 +2608,7 @@ function mountGanttHeader(frame) {
         visibleCols = loadVisCols();
         wlLeftW = loadWorkloadWidth();
         applyColWidths();
-        renderColsMenu();
+        syncColsMenu();
       }
       render();
     }
@@ -2542,6 +2616,10 @@ function mountGanttHeader(frame) {
     if (panel.open) measureTaskPanel();
   });
   if (frame) {
+    // A grade fica em outro documento e o clique nela não dispensa o popover do cabeçalho.
+    document.addEventListener('pointerdown', () => {
+      pinnedHead.shadowRoot.querySelector('.w-toolbar-popover:popover-open')?.hidePopover();
+    });
     const shell = document.querySelector('.w-shell');
     const chart = document.querySelector('.gantt-scroll');
     const scrollbar = frame.nextElementSibling?.querySelector('.gantt-horizontal-scroll');

@@ -50,7 +50,13 @@
       motionOpts.map(function (o) {
         return '<button type="button" data-motion-pref="' + o[0] + '" aria-pressed="' + (o[0] === motionPref) + '"' +
           (o[0] === motionPref ? ' class="active"' : "") + ">" + o[1] + "</button>";
-      }).join("") + "</div></section>" : "";
+      }).join("") + '</div>' +
+      '<label class="motion-speed">Velocidade das animações ' +
+        '<select class="select" id="motionSpeed"' + (Mo.reduced() ? ' disabled' : '') + '>' +
+        [...new Set([0.75, 1, 1.25, 1.5, 2, Mo.speed])].sort((a, b) => a - b).map(value =>
+          '<option value="' + value + '"' + (value === Mo.speed ? ' selected' : '') + '>' +
+          value.toLocaleString('pt-BR') + '×' + (value === 1 ? ' (Quick)' : '') + '</option>'
+        ).join('') + '</select></label></section>' : "";
     return who + motion + '<section class="font-settings"><h2 class="summary-title">Fonte</h2>' +
       '<p class="admin-sub">Vale para todo o site neste navegador. Cada pessoa escolhe a sua.</p>' +
       '<div class="font-options" role="group" aria-label="Fonte do site">' + cards + '</div></section>';
@@ -70,11 +76,14 @@
       });
     }
     const Mo = global.EscalaMotion;
+    const speed = mount.querySelector('#motionSpeed');
+    speed?.addEventListener('change', () => { Mo.speed = Number(speed.value); });
     mount.querySelectorAll("[data-motion-pref]").forEach(function (button) {
       button.addEventListener("click", function () {
         const group = button.parentElement;
         const previous = Mo.segmentPosition(group);
         Mo.setPref(button.dataset.motionPref);
+        speed.disabled = Mo.reduced();
         mount.querySelectorAll("[data-motion-pref]").forEach(function (b) {
           b.setAttribute("aria-pressed", String(b === button));
           b.classList.toggle("active", b === button);

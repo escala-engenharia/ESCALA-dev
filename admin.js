@@ -31,7 +31,7 @@
   function loadScheduleModules() {
     const tag = document.createElement("script");
     tag.type = "module";
-    tag.src = "modules/privado/index.js?v=20261211-46";
+    tag.src = "modules/privado/index.js?v=20261213-17";
     tag.onload = tag.onerror = function () {
       const waitingForSchedule = Object.hasOwn(scheduleModules, parseRoute().module);
       scheduleLoading = false;
@@ -129,35 +129,48 @@
     return "Boa noite";
   }
 
+  const moduleIcons = {
+    clientes: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 3v18m4-13h4m-4 4h3"/>',
+    briefing: '<path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7M12 10l-3 5h5l-3 4"/>',
+    gantt: '<path d="M4 3v18M8 6h7m-4 6h9m-12 6h5"/><path d="M8 5h7v2H8zm3 6h9v2h-9zm-3 6h5v2H8z"/>',
+    equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1m0-15a3.5 3.5 0 0 1 0 6.5m2 3a5 5 0 0 1 4 5"/>'
+  };
+
+  function moduleIcon(name) {
+    const paths = moduleIcons[name] || '<rect x="4" y="4" width="16" height="16" rx="4"/>';
+    return '<span class="module-icon" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" ' +
+      'fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+      paths + '</svg></span>';
+  }
+
   function renderHome() {
     const B = global.EscalaAniversario;
     const myName = B ? B.firstName(B.mePerson()?.name) : "";
     const birthdayNote = B ? B.homeNote() : "";
     const mods = getVisibleModules();
-    const cards = mods
-      .map(function (m) {
-        const st = typeof m.stat === "function" ? m.stat() : null;
-        return (
-          '<a class="module-card" href="#/' + S.esc(m.id) + '">' +
-          '<span class="module-kicker">' + S.esc(m.kicker || "Módulo") + "</span>" +
-          '<span class="module-title">' + S.esc(m.title) + "</span>" +
-          '<span class="module-desc">' + S.esc(m.description || "") + "</span>" +
-          (st
-            ? '<span class="module-stat"><strong>' + S.esc(st.value) + "</strong> " + S.esc(st.label) + "</span>" +
-              (st.detail ? '<span class="module-detail">' + S.esc(st.detail) + "</span>" : "")
-            : "") +
-          '<span class="module-go" aria-hidden="true">Abrir →</span>' +
-          "</a>"
-        );
-      })
-      .join("");
+    const cards = mods.map(function (m) {
+      return '<a class="module-card" href="#/' + S.esc(m.id) + '">' +
+        moduleIcon(m.id) +
+        '<span class="module-title">' + S.esc(m.title) + "</span>" +
+        '<span class="module-desc">' + S.esc(m.description || "") + "</span>" +
+        '<svg class="module-go" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">' +
+        '<path d="M3 10h13m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        "</a>";
+    }).join("");
 
-    const placeholder =
-      '<div class="module-card is-placeholder">' +
-      '<span class="module-kicker">Em breve</span>' +
-      '<span class="module-title">Novos módulos</span>' +
-      '<span class="module-desc">Espaço reservado para as próximas ferramentas da equipe.</span>' +
-      "</div>";
+    const briefing = mods.find(m => m.id === "briefing");
+    const stats = mods.filter(m => typeof m.stat === "function").map(function (m) {
+      const st = m.stat();
+      const counts = Array.from(st.counts || [], ([label, count]) =>
+        '<span><strong>' + count + '</strong><span class="activity-status" data-status="' + S.esc(label) + '">' + S.esc(label) + '</span></span>'
+      ).join("");
+      return '<a class="activity-summary" href="#/' + S.esc(m.id) + '">' +
+        '<span><strong>' + S.esc(st.value) + '</strong>' + S.esc(st.label) + '</span>' +
+        counts + (st.detail ? '<span>' + S.esc(st.detail) + '</span>' : '') + '</a>';
+    }).join("");
+    const today = new Date().toLocaleDateString("pt-BR", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
 
     let events = [];
     mods.forEach(function (m) {
@@ -173,7 +186,10 @@
           .map(function (e) {
             return (
               '<a class="activity-row" href="#/' + S.esc(e.route) + '">' +
-              '<span class="activity-text">' + S.esc(e.text) + "</span>" +
+              '<span class="activity-text">' +
+              (e.key ? '<span class="key-pill">' + S.esc(e.key) + '</span>' : '') +
+              S.esc(e.text) + "</span>" +
+              (e.status ? '<span class="activity-status" data-status="' + S.esc(e.status) + '">' + S.esc(e.status) + '</span>' : '') +
               '<span class="activity-date">' + S.esc(S.formatDate(e.at)) + "</span>" +
               "</a>"
             );
@@ -183,16 +199,19 @@
 
     return (
       '<section class="home-head">' +
+      '<p class="home-date">' + S.esc(today) + '</p>' +
       '<h1 class="admin-title">' + greeting() + (myName ? ", " + S.esc(myName) : "") + ".</h1>" +
-      (birthdayNote
-        ? '<p class="admin-sub home-bday-note"><span aria-hidden="true">🎂</span> ' + S.esc(birthdayNote) + "</p>"
-        : '<p class="admin-sub">Escolha um módulo para começar.</p>') +
-      "</section>" +
-      '<section class="module-grid">' + cards + placeholder + "</section>" +
+      (birthdayNote ? '<p class="admin-sub home-bday-note">' + S.esc(birthdayNote) + '</p>' : '') +
+      (briefing ? '<button type="button" id="homeNewProject"><span aria-hidden="true">＋</span> Nova obra</button>' : '') +
+      '</section>' +
+      '<div class="home-workspace">' +
+      '<nav class="module-grid" aria-label="Módulos"><h2>Módulos</h2>' + cards + '</nav>' +
       '<section class="home-activity">' +
-      '<h2 class="section-label">Atividade recente</h2>' +
-      '<div class="admin-list">' + activityHtml + "</div>" +
-      "</section>"
+      (stats ? '<div class="activity-head"><h2>Visão geral</h2>' +
+        (briefing ? '<a href="#/briefing">Ver obras <span aria-hidden="true">→</span></a>' : '') +
+        '</div>' + stats : '') +
+      '<h2>Atividade recente</h2>' + activityHtml +
+      '</section></div>'
     );
   }
 
@@ -306,6 +325,7 @@
 
     if (!route.module) {
       adminMount.innerHTML = renderHome();
+      adminMount.querySelector("#homeNewProject")?.addEventListener("click", openNewProjectModal);
       document.title = "Painel · Escala Engenharia";
       return;
     }
@@ -344,6 +364,7 @@
   function render() {
     renderRoute();
     observePageHeading();
+    global.EscalaMotion.revealActions(adminMount);
   }
 
   // Troca de pagina: o titulo da pagina nova aparece letra por letra.
@@ -356,9 +377,9 @@
     el.animate([
       { maskPosition: "100% 0", webkitMaskPosition: "100% 0" },
       { maskPosition: "0% 0", webkitMaskPosition: "0% 0" }
-    ], { duration: 420, delay: delay, easing: "cubic-bezier(0.3, 0, 0.25, 1)", fill: "backwards" });
+    ], { duration: 420 / global.EscalaMotion.speed, delay: delay / global.EscalaMotion.speed, easing: "cubic-bezier(0.3, 0, 0.25, 1)", fill: "backwards" });
     el.classList.add("title-reveal");
-    global.setTimeout(function () { el.classList.remove("title-reveal"); }, delay + 460);
+    global.setTimeout(function () { el.classList.remove("title-reveal"); }, (delay + 460) / global.EscalaMotion.speed);
   }
 
   // Revela o titulo e, logo em seguida, o texto de apoio abaixo dele (quando houver).
@@ -383,7 +404,7 @@
       global.EscalaMotion.slideSegment(tabs, selection);
       if (restoreTabFocus) tabs?.querySelector(".active")?.focus({ preventScroll: true });
     }
-    global.EscalaMotion.enter(adminMount, { distance: 0 });
+    if (previous !== 'equipe' || route.module !== 'equipe') global.EscalaMotion.enter(adminMount, { distance: 0 });
     if (previous !== route.module) revealTitle(adminMount.querySelector("h1.admin-title"));
   });
 
@@ -409,7 +430,7 @@
     });
   }
   if (btnSaveNewProj) {
-    btnSaveNewProj.addEventListener("click", function () {
+    btnSaveNewProj.addEventListener("click", async function () {
       const chave = (npChave.value || "").trim().toUpperCase();
       const empreendimento = (npEmp.value || "").trim();
       if (!chave || !empreendimento) {
@@ -439,7 +460,10 @@
       };
       const list = S.getProjects();
       list.unshift(proj);
-      S.saveProjects(list);
+      const saved = await global.EscalaMotion.saveAction(btnSaveNewProj, () => {
+        if (!S.saveProjects(list)) throw new Error("Não foi possível salvar a obra neste navegador.");
+      }, error => { npError.textContent = error.message; });
+      if (!saved || newProjectModal.hidden) return;
       newProjectModal.hidden = true;
       copyText(S.buildClientUrl(proj), "Empreendimento criado e link copiado!");
       render();

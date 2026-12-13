@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gantt semanal · Escala Engenharia</title>
-<link rel="stylesheet" href="../../styles.css?v=20261211-30">
+<link rel="stylesheet" href="../../styles.css?v=20261213-16">
 <link rel="stylesheet" href="gantt-utilitarios.css">
-<link rel="stylesheet" href="gantt-semanal.css?v=20261211-27">
+<link rel="stylesheet" href="gantt-semanal.css?v=20261213-12">
 <link rel="stylesheet" href="gantt-detalhes.css?v=20261211-29">
 <script src="../../core/fonte.js?v=20261211-2"></script>
-<script src="../../core/motion.js?v=20261211-5" defer></script>
+<script src="../../core/motion.js?v=20261213-16" defer></script>
 <script src="../../core/dialogs.js" defer></script>
 <script src="equipe-dados.js?v=20261211-1" defer></script>
 <script src="gantt-dados.js" defer></script>
 <script src="gantt-vinculos.js?v=20261211-14" defer></script>
-<script src="gantt-semanal.js?v=20261211-39" defer></script>
+<script src="gantt-semanal.js?v=20261213-13" defer></script>
 
 </head>
 <body class="gantt-week antialiased">
@@ -34,10 +34,10 @@
         <input type="search" id="wSearch" placeholder="Buscar tarefa" aria-label="Buscar tarefa">
       </label>
       <div class="w-command-group">
-        <button type="button" class="w-command" id="wFiltersBtn" popovertarget="wFilters"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10m-7 6h4"/></svg><span>Filtros</span><span class="w-command-arrow" aria-hidden="true"></span></button>
-        <button type="button" class="w-command" id="wColsBtn" popovertarget="wColsMenu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14m5-14v14"/></svg><span>Colunas</span><span class="w-command-arrow" aria-hidden="true"></span></button>
+        <button type="button" class="w-command" id="wFiltersBtn" aria-expanded="false" aria-controls="wFilters" popovertarget="wFilters"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 12h10m-7 6h4"/></svg><span>Filtros</span><span class="w-command-arrow" aria-hidden="true"></span></button>
+        <button type="button" class="w-command" id="wColsBtn" aria-expanded="false" aria-controls="wColsMenu" popovertarget="wColsMenu"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4zM10 5v14m5-14v14"/></svg><span>Colunas</span><span class="w-command-arrow" aria-hidden="true"></span></button>
         <button type="button" id="wBtnWlMetric" onclick="toggleWlMetric()" class="w-command" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V9m7 10V5m7 14v-7"/></svg><span>Horas estimadas</span></button>
-        <button type="button" class="w-command" id="wOptionsBtn" popovertarget="wOptions"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-5 2v4"/></svg><span>Visualização</span><span class="w-command-arrow" aria-hidden="true"></span></button>
+        <button type="button" class="w-command" id="wOptionsBtn" aria-expanded="false" aria-controls="wOptions" popovertarget="wOptions"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-5 2v4"/></svg><span>Visualização</span><span class="w-command-arrow" aria-hidden="true"></span></button>
       </div>
       <div class="w-command-group w-branch-actions" role="group" aria-label="Níveis do cronograma">
         <button type="button" class="w-command w-icon-command" onclick="expandAll(true)">
@@ -69,7 +69,8 @@
   </div>
 </div>
 
-<div id="wCtx" class="fixed hidden min-w-[205px] bg-white text-slate-800 rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
+<div id="wCtx" popover="manual" class="fixed min-w-[205px] bg-white text-slate-800 rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
+  <div data-popup-content>
   <div class="flex items-center gap-2.5 px-3.5 py-1.5 hover:bg-slate-100 cursor-pointer" onclick="menuAction('lock')"><span id="mLockIco">🔒</span><span id="mLockTxt">Travar datas</span></div>
   <div class="flex items-center gap-2.5 px-3.5 py-1.5 hover:bg-slate-100 cursor-pointer" onclick="menuAction('removeDates')"><span>✕</span><span>Remover datas</span></div>
   <div class="flex items-center gap-2.5 px-3.5 py-1.5 hover:bg-slate-100 cursor-pointer" onclick="menuAction('milestone')"><span>⚑</span><span id="mMileTxt">Converter em marco / tarefa</span></div>
@@ -85,6 +86,7 @@
     <span title="Laranja" class="w-4 h-4 rounded-full cursor-pointer border border-black/20 bg-[#f97316]" onclick="menuAction('color','#f97316')"></span>
     <span title="Vermelho" class="w-4 h-4 rounded-full cursor-pointer border border-black/20 bg-[#ef4444]" onclick="menuAction('color','#ef4444')"></span>
     <span title="Cinza" class="w-4 h-4 rounded-full cursor-pointer border border-black/20 bg-[#64748b]" onclick="menuAction('color','#64748b')"></span>
+  </div>
   </div>
 </div>
 <div id="wTip" class="fixed hidden bg-slate-900 text-white border border-slate-700 px-2 py-0.5 rounded text-xs font-semibold pointer-events-none z-50"></div>
@@ -172,6 +174,7 @@
   </section>
 </dialog>
 <div id="wTreeMenu" class="w-tree-popover" popover aria-label="Ações da tarefa">
+  <div data-popup-content>
   <button type="button" data-action="sibling">Criar tarefa no mesmo nível</button>
   <button type="button" data-action="open">Abrir detalhes</button>
   <button type="button" data-action="copy">Copiar tarefa</button>
@@ -179,8 +182,10 @@
   <div class="w-tree-menu-rule"></div>
   <button type="button" data-action="indent">Recuar nível</button>
   <button type="button" data-action="outdent">Subir nível</button>
+  </div>
 </div>
 <div id="wCalendar" class="w-tree-popover w-calendar" popover aria-label="Escolher data">
+  <div data-popup-content>
   <div class="w-calendar-head">
     <button type="button" data-month="-1" aria-label="Mês anterior">‹</button>
     <strong id="wCalendarMonth" aria-live="polite"></strong>
@@ -189,6 +194,7 @@
   <div class="w-calendar-grid" id="wCalendarGrid"></div>
   <button type="button" id="wCalendarClear">Limpar data</button>
   <p id="wCalendarFeedback" role="status" hidden></p>
+  </div>
 </div>
 <div id="wTeamPicker" class="w-team-picker" popover aria-label="Escolher pessoa da equipe">
   <div id="wTeamChoices"></div>
@@ -196,36 +202,42 @@
 </div>
 <div id="wEditFeedback" class="w-edit-feedback" role="status" hidden></div>
 <div id="wFilters" class="w-toolbar-popover w-filter-fields" popover>
-  <div class="field">
-    <label for="wPerson">Responsável</label>
-    <select id="wPerson" class="select"><option value="">Todos</option></select>
-  </div>
-  <div class="field">
-    <label for="wStatus">Status</label>
-    <select id="wStatus" class="select">
-      <option value="">Todos</option><option value="open">No prazo</option><option value="late">Vencido</option><option value="done">Concluído</option>
-    </select>
+  <div class="w-menu-body">
+    <div class="field">
+      <label for="wPerson">Responsável</label>
+      <select id="wPerson" class="select"><option value="">Todos</option></select>
+    </div>
+    <div class="field">
+      <label for="wStatus">Status</label>
+      <select id="wStatus" class="select">
+        <option value="">Todos</option><option value="open">No prazo</option><option value="late">Vencido</option><option value="done">Concluído</option>
+      </select>
+    </div>
   </div>
 </div>
-<div id="wColsMenu" class="w-toolbar-popover" popover></div>
+<div id="wColsMenu" class="w-toolbar-popover" popover>
+  <div class="w-menu-body"></div>
+</div>
 <div id="wOptions" class="w-toolbar-popover w-option-list" popover>
-  <button type="button" id="wBtnTemplate" onclick="showGanttTemplate()" popovertarget="wOptions" popovertargetaction="hide" hidden>Template</button>
-  <button type="button" onclick="resetEdits()" popovertarget="wOptions" popovertargetaction="hide">Restaurar dados da semana</button>
-  <section class="w-legend" id="wLegend" aria-labelledby="wLegendTitle">
-    <strong id="wLegendTitle">Legenda</strong>
-    <div class="w-legend-keys">
-      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--brand-green)"></span>Concluído</span>
-      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--brand-teal)"></span>No prazo</span>
-      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--impact-ink)"></span>Prazo vencido</span>
-      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-[#f97316]"></span><span id="wReferenceLabel"></span></span>
-      <span class="w-tree-key inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#3b82f6]"></span>Projeto</span>
-      <span class="w-tree-key inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#7c3aed]"></span>Etapa</span>
-      <span class="w-tree-key inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#0284c7]"></span>Sub</span>
-      <span class="w-tree-key inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#d97706]"></span>Sub-sub</span>
-      <span class="w-workload-key"><span class="w-2.5 h-2.5 rounded-sm" style="background:#d9ccec"></span>Ausência</span>
-    </div>
-    <p id="wStats" role="status"></p>
-  </section>
+  <div class="w-menu-body">
+    <button type="button" id="wBtnTemplate" onclick="showGanttTemplate()" popovertarget="wOptions" popovertargetaction="hide" hidden>Template</button>
+    <button type="button" onclick="resetEdits()" popovertarget="wOptions" popovertargetaction="hide">Restaurar dados da semana</button>
+    <section class="w-legend" id="wLegend" aria-labelledby="wLegendTitle">
+      <strong id="wLegendTitle">Legenda</strong>
+      <div class="w-legend-keys">
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--brand-green)"></span>Concluído</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--brand-teal)"></span>No prazo</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm" style="background:var(--impact-ink)"></span>Prazo vencido</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-0.5 bg-[#f97316]"></span><span id="wReferenceLabel"></span></span>
+        <span class="w-tree-key inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#3b82f6]"></span>Projeto</span>
+        <span class="w-tree-key inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#7c3aed]"></span>Etapa</span>
+        <span class="w-tree-key inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#0284c7]"></span>Sub</span>
+        <span class="w-tree-key inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-[#d97706]"></span>Sub-sub</span>
+        <span class="w-workload-key"><span class="w-2.5 h-2.5 rounded-sm" style="background:#d9ccec"></span>Ausência</span>
+      </div>
+      <p id="wStats" role="status"></p>
+    </section>
+  </div>
 </div>
 
 

@@ -85,12 +85,13 @@
     dialog.querySelector("[data-close]").addEventListener("click", function () { dialog.close(); });
     dialog.addEventListener("close", function () { dialog.remove(); });
 
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
       event.preventDefault();
       const error = form.querySelector('[role="alert"]');
       error.hidden = true;
       const values = Object.fromEntries(new FormData(form));
-      try {
+      const button = form.querySelector('button[type="submit"]');
+      const saved = await window.EscalaMotion.saveAction(button, function () {
         if (linking) {
           const target = project ? { projectId: project.id } : { submissionId: submission.id };
           const choice = select.value === "new" ? { create: values } : { clientId: select.value };
@@ -98,13 +99,13 @@
         } else {
           S.saveClient(values, client && client.id);
         }
-      } catch (failure) {
+      }, function (failure) {
         error.textContent = failure instanceof DOMException
           ? "Não foi possível salvar os dados neste navegador."
           : failure.message;
         error.hidden = false;
-        return;
-      }
+      });
+      if (!saved || !dialog.open) return;
       dialog.close();
       ctx.toast(submission ? "Obra cadastrada e briefing vinculado." : project ? "Cliente vinculado à obra." : "Cliente salvo.");
       ctx.render();

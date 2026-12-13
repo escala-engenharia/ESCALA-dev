@@ -48,7 +48,13 @@
   ];
 
   function getItems() { return S.loadList(GANTT_KEY, DEMO_GANTT); }
-  function saveItems(list) { S.saveList(GANTT_KEY, list); }
+  function saveItems(list) { return S.saveList(GANTT_KEY, list); }
+
+  function saveActivity(button, items, reportError) {
+    return global.EscalaMotion.saveAction(button, function () {
+      if (!saveItems(items)) throw new Error("Não foi possível salvar a atividade neste navegador.");
+    }, reportError);
+  }
   let filterText = "";
   let filterGroup = "Todos";
   let showAddForm = false;
@@ -133,7 +139,7 @@
       button.addEventListener("click", function () { dialog.close(); });
     });
     dialog.addEventListener("close", function () { dialog.remove(); }, { once: true });
-    form.addEventListener("submit", function (event) {
+    form.addEventListener("submit", async function (event) {
       event.preventDefault();
       error.hidden = true;
       const values = Object.fromEntries(new FormData(form));
@@ -162,7 +168,12 @@
         title: title, group: values.group.trim() || "Geral", owner: values.owner.trim(),
         notes: values.notes.trim(), progress: progress, status: status, subtasks: subtasks
       });
-      saveItems(items);
+      const button = form.querySelector('button[type="submit"]');
+      const saved = await saveActivity(button, items, function (failure) {
+        error.textContent = failure.message;
+        error.hidden = false;
+      });
+      if (!saved || !dialog.open) return;
       dialog.close();
       ctx.render();
       const trigger = Array.from(document.querySelectorAll("[data-g-detail]")).find(function (button) {
@@ -257,14 +268,13 @@
               '><span class="gantt-chevron" aria-hidden="true"></span><span>' + esc(it.title) + "</span></button>" +
               '<div class="gantt-sub">' + esc(it.group || "Geral") + " · " + esc(it.owner || "—") + " · " + esc(formatShortDate(it.start)) + " → " + esc(formatShortDate(it.end)) + "</div>" +
               "</div>" +
-              '<div class="gantt-track">' +
+              '<div class="gantt-progress"><div class="gantt-track">' +
               (todayPct >= 0 && todayPct <= 100 ? '<div class="gantt-today" style="left:' + todayPct.toFixed(2) + '%"></div>' : "") +
               '<button type="button" class="gantt-bar ' + barClass + '"' + toggleAttrs +
               ' aria-label="Detalhes de ' + esc(it.title) + ', progresso ' + pct + '%" style="left:' + leftPct.toFixed(2) + "%;width:" + widthPct.toFixed(2) + '%">' +
               '<span class="gantt-bar-fill" style="width:' + pct + '%"></span>' +
-              '<span class="gantt-bar-label">' + pct + "%</span>" +
-              "</button>" +
-              "</div>" +
+              "</button></div>" +
+              '<span class="gantt-bar-label" aria-hidden="true">' + pct + "%</span></div>" +
               '<div class="gantt-actions">' +
               '<select class="status-select status-' + (it.status === "Concluído" ? "Aprovado" : it.status === "Pendente" ? "Aguardando" : "Recebido") + '" data-g-status="' + esc(it.id) + '">' +
               ["Pendente", "Em andamento", "Concluído"]
@@ -284,15 +294,16 @@
 
     return (
       '<div class="admin-toolbar">' +
-      '<button type="button" class="btn-primary btn-compact" id="btnToggleAddGantt">+ Nova atividade</button>' +
+      '<button type="button" class="btn-primary btn-compact" id="btnToggleAddGantt" aria-expanded="' + showAddForm + '">' +
+      (showAddForm ? 'Fechar formulário' : '+ Nova atividade') + '</button>' +
       "</div>" +
       addBox +
       '<div class="admin-toolbar">' +
-      '<input type="search" class="input admin-search" id="gSearch" placeholder="Filtrar atividade, obra ou responsável..." value="' + esc(filterText) + '" />' +
-      '<div class="segmented">' +
+      '<input type="search" class="input admin-search" id="gSearch" aria-label="Filtrar atividades" placeholder="Atividade, obra ou responsável" value="' + esc(filterText) + '" />' +
+      '<div class="segmented gantt-groups" role="group" aria-label="Filtrar por grupo">' +
       groups
         .map(function (g) {
-          return '<button type="button" class="' + (filterGroup === g ? "active" : "") + '" data-g-group="' + esc(g) + '">' + esc(g) + "</button>";
+          return '<button type="button" class="' + (filterGroup === g ? "active" : "") + '" aria-pressed="' + (filterGroup === g) + '" data-g-group="' + esc(g) + '">' + esc(g) + "</button>";
         })
         .join("") +
       "</div>" +
@@ -320,7 +331,7 @@
 
     const btnSave = document.getElementById("btnSaveGantt");
     if (btnSave) {
-      btnSave.addEventListener("click", function () {
+      btnSave.addEventListener("click", async function () {
         const title = (document.getElementById("gTitle").value || "").trim();
         const start = document.getElementById("gStart").value;
         const end = document.getElementById("gEnd").value;
@@ -339,7 +350,8 @@
           progress: 0,
           status: "Pendente"
         });
-        saveItems(items);
+        const saved = await saveActivity(btnSave, items, failure => ctx.toast(failure.message));
+        if (!saved || !btnSave.isConnected) return;
         showAddForm = false;
         ctx.toast("Atividade adicionada!");
         ctx.render();
@@ -358,8 +370,15 @@
 
     mount.querySelectorAll("[data-g-group]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (filterGroup === btn.dataset.gGroup) return;
+        const motion = window.EscalaMotion;
+        const previous = motion.segmentPosition(btn.parentElement);
+        const restoreFocus = document.activeElement === btn;
         filterGroup = btn.dataset.gGroup;
         ctx.render();
+        const active = mount.querySelector("[data-g-group].active");
+        motion.slideSegment(active?.parentElement, previous);
+        if (restoreFocus) active?.focus({ preventScroll: true });
       });
     });
 
@@ -419,7 +438,7 @@
         label: "Gantt da equipe",
         icon: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h8m-4 6h10m-6 6h8M4 3v18"/></svg>',
         render: function () {
-          return '<iframe class="gantt-team-frame" src="modules/privado/gantt-semanal.html?v=20261211-43" title="Gantt semanal da equipe"></iframe>' +
+          return '<iframe class="gantt-team-frame" src="modules/privado/gantt-semanal.html?v=20261213-12" title="Gantt semanal da equipe"></iframe>' +
             '<div class="gantt-horizontal-bar"><div class="gantt-horizontal-scroll" role="region" tabindex="0" aria-label="Rolagem horizontal do Gantt"><div></div></div></div>';
         }
       },

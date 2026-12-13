@@ -22,8 +22,9 @@
   .w-task-row:hover { background: var(--w-surface-2); }
   .w-ctrl { background: var(--w-surface); color: var(--w-text); border-color: var(--w-border); }
   .w-col-grid { display: grid; grid-template-columns: var(--w-left-cols, 250px 82px 44px 44px 54px); }
-  .w-cols-opt { display: flex; align-items: center; gap: 7px; padding: 4px 12px; font-size: 11px; cursor: pointer; user-select: none; }
-  .w-cols-opt:hover { background: var(--w-surface-2); }
+  .w-cols-opt { display: flex; align-items: center; gap: 7px; padding: 4px 12px; border-radius: var(--radius-sm); font-size: 11px; cursor: pointer; user-select: none; }
+  .w-cols-opt:has(input:checked) { background: var(--surface-selected); }
+  .w-cols-opt:is(:hover, :has(input:focus-visible)) { background: var(--w-surface-2); }
   .w-cols-opt input { accent-color: #3b82f6; cursor: pointer; margin: 0; }
   .w-cols-foot { display: flex; justify-content: space-between; gap: 6px; padding: 6px 12px 2px; border-top: 1px solid var(--w-row-border); margin-top: 4px; font-size: 10px; }
   .w-cols-foot button { border: 0; background: transparent; color: #3b82f6; font-weight: 600; cursor: pointer; padding: 0; }
@@ -216,7 +217,7 @@
 .w-branch-actions, .w-quick-actions { padding-inline-start: 8px; border-inline-start: 1px solid var(--divider); }
 .w-command[hidden] { display: none; }
 .w-command:not(.w-command-bar *):not(:disabled):hover,
-.w-command-bar .w-command:is([aria-pressed="true"], [data-filtered]) {
+.w-command-bar .w-command:is([aria-pressed="true"], [data-filtered], [aria-expanded="true"]) {
   background: var(--surface-selected);
   color: var(--brand-teal);
 }
@@ -228,7 +229,9 @@
   border-right: 1px solid currentColor;
   border-bottom: 1px solid currentColor;
   transform: translateY(-1px) rotate(45deg);
+  transition: transform calc(160ms / var(--motion-speed, 1)) ease;
 }
+.w-command[aria-expanded="true"] .w-command-arrow { transform: translateY(1px) rotate(225deg); }
 .w-command-bar .w-icon-command { width: 32px; padding-inline: 0; }
 .w-icon-command span {
   position: absolute;
@@ -281,20 +284,29 @@
 #wSearch::placeholder { color: var(--ink-muted); opacity: 1; }
 
 .w-toolbar-popover {
+  --menu-width: 224px;
+  --menu-size: var(--menu-width);
   position: fixed;
   inset: auto;
-  width: 224px;
-  max-width: calc(100% - 16px);
-  max-height: min(360px, 65dvh);
   margin: 0;
-  overflow: auto;
-  padding: 8px;
+  overflow: clip;
+  padding: 0;
   border: 1px solid var(--hairline);
   border-radius: var(--radius-md);
   background: var(--canvas);
   color: var(--ink);
-  box-shadow: 0 6px 18px rgba(15, 35, 94, 0.12);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 10%);
   font-size: 12px;
+  text-align: start;
+}
+
+.w-menu-body {
+  box-sizing: border-box;
+  width: calc(var(--menu-size) - 2px);
+  max-height: min(65dvh, calc(100dvh - var(--menu-top) - 12px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
 }
 
 .w-filter-fields .field { margin: 0; padding: 4px; }
@@ -310,7 +322,7 @@
   text-align: left;
   cursor: pointer;
 }
-.w-option-list button:hover { background: var(--surface-soft); }
+.w-option-list button:is(:hover, :focus-visible) { background: var(--surface-soft); }
 .w-option-list button:last-of-type { color: var(--brand-teal); }
 .w-legend {
   margin-top: 6px;
@@ -551,12 +563,9 @@
   }
 }
 
-/* Animacoes: segue a preferencia do site (core/motion.js), nao so a do sistema. */
-:root:not([data-motion="reduce"]) .w-toolbar-popover:popover-open,
-  :host(:not([data-motion="reduce"])) .w-toolbar-popover:popover-open,
-  :root:not([data-motion="reduce"]) .w-tree-popover:popover-open,
-  :host(:not([data-motion="reduce"])) .w-tree-popover:popover-open,
-  :root:not([data-motion="reduce"]) .wl-task-tip:not([hidden]),
+#wCtx { inset: auto; margin: 0; color: var(--ink); }
+.g-row:focus-within .g-bar-tools { opacity: 1; }
+:root:not([data-motion="reduce"]) .wl-task-tip:not([hidden]),
   :host(:not([data-motion="reduce"])) .wl-task-tip:not([hidden]) {
     animation: gantt-overlay-in .16s cubic-bezier(.22, 1, .36, 1) both;
   }

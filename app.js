@@ -1549,7 +1549,7 @@
       : '<div class="key-entry-card">' +
         '<label class="field-label" for="inputProjectKey">Chave do empreendimento <span class="field-hint">Ex. teste: ESC-DEMO</span></label>' +
         '<div class="key-entry-row">' +
-        '<input id="inputProjectKey" class="input" type="text" placeholder="Digite a chave recebida da Escala" />' +
+        '<input id="inputProjectKey" class="input" type="text" placeholder="Digite a chave recebida" />' +
         '<button type="button" class="btn-primary" id="btnValidateKey">Validar chave</button>' +
         "</div>" +
         (keyInputError ? '<p class="key-error">' + esc(keyInputError) + "</p>" : "") +
@@ -2420,17 +2420,14 @@
 
     const btnSubmitBriefing = document.getElementById("btnSubmitBriefing");
     if (btnSubmitBriefing) {
-      btnSubmitBriefing.addEventListener("click", function () {
+      btnSubmitBriefing.addEventListener("click", async function () {
         if (!requireStep1() || !requireStep4()) return;
         const payload = buildBriefingPayload();
-        try {
-          S.addSubmission(payload);
-          submitConfirmedMsg = "Briefing enviado com sucesso!";
-          render();
-        } catch (_) {
+        const saved = await window.EscalaMotion.saveAction(btnSubmitBriefing, () => S.addSubmission(payload), () => {
           submitConfirmedMsg = "Não foi possível salvar localmente — use Baixar JSON.";
-          render();
-        }
+        });
+        if (saved) submitConfirmedMsg = "Briefing enviado com sucesso!";
+        if (btnSubmitBriefing.isConnected) render();
       });
     }
 
@@ -2494,6 +2491,7 @@
       window.scrollTo({ top: 0, behavior: "instant" });
       const backwards = renderedScreen === "welcome" || renderedStep < previousStep;
       stepAnimation = animateBriefingContent(mount, backwards ? -16 : 16);
+      window.EscalaMotion.revealActions(mount);
     }
     updateReviewContinue();
   }
