@@ -31,7 +31,7 @@
   function loadScheduleModules() {
     const tag = document.createElement("script");
     tag.type = "module";
-    tag.src = "modules/privado/index.js?v=20261213-17";
+    tag.src = "modules/privado/index.js?v=20261213-18";
     tag.onload = tag.onerror = function () {
       const waitingForSchedule = Object.hasOwn(scheduleModules, parseRoute().module);
       scheduleLoading = false;
@@ -404,7 +404,7 @@
       global.EscalaMotion.slideSegment(tabs, selection);
       if (restoreTabFocus) tabs?.querySelector(".active")?.focus({ preventScroll: true });
     }
-    if (previous !== 'equipe' || route.module !== 'equipe') global.EscalaMotion.enter(adminMount, { distance: 0 });
+    if (previous !== route.module || !['equipe', 'clientes'].includes(route.module)) global.EscalaMotion.enter(adminMount, { distance: 0 });
     if (previous !== route.module) revealTitle(adminMount.querySelector("h1.admin-title"));
   });
 

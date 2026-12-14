@@ -22,20 +22,20 @@ function renderDirectory(assigned, people, current) {
   const entries = people.map(person => {
     const active = current?.id === person.id;
     return '<li><a href="#/equipe/' + esc(encodeURIComponent(person.id)) + '"' +
-      (active ? ' aria-current="page"' : '') + '><span class="equipe-avatar" aria-hidden="true">' +
+      (active ? ' aria-current="page"' : '') + '><span class="equipe-avatar directory-avatar" aria-hidden="true">' +
       initials(person.name) + '</span><span><strong>' + esc(person.name) + '</strong><small>' +
       taskCount(assigned.get(person.id)?.length || 0) + '</small></span></a></li>';
   }).join('');
-  return '<aside class="equipe-directory"><div class="equipe-heading">' +
+  return '<aside class="equipe-directory directory-sidebar"><div class="equipe-heading directory-heading">' +
     '<h1 class="admin-title">Equipe</h1><span class="filter-count">' + people.length + '</span>' +
-    '<button type="button" id="equipeSwitch" aria-expanded="false" aria-controls="equipeRoster">Trocar pessoa</button>' +
-    '<button type="button" id="equipeAdd" aria-label="Adicionar pessoa" title="Adicionar pessoa" aria-expanded="false" aria-controls="equipeForm">+</button></div>' +
+    '<button type="button" id="equipeSwitch" class="directory-switch" aria-expanded="false" aria-controls="equipeRoster">Trocar pessoa</button>' +
+    '<button type="button" id="equipeAdd" class="directory-add" aria-label="Adicionar pessoa" title="Adicionar pessoa" aria-expanded="false" aria-controls="equipeForm">+</button></div>' +
     '<form class="equipe-form" id="equipeForm" hidden>' +
     '<label class="field">Nome da pessoa<input class="input" name="person" maxlength="100" required></label>' +
     '<button class="btn-primary btn-compact" type="submit">Adicionar pessoa</button>' +
     '<p id="equipeFeedback" role="status"></p></form>' +
-    '<div id="equipeRoster"><input class="input" type="search" id="equipeSearch" aria-label="Buscar na equipe" placeholder="Buscar na equipe">' +
-    '<ul class="equipe-list" aria-label="Pessoas cadastradas">' + entries + '</ul>' +
+    '<div id="equipeRoster" class="directory-roster"><input class="input directory-search" type="search" id="equipeSearch" aria-label="Buscar na equipe" placeholder="Buscar na equipe">' +
+    '<ul class="equipe-list directory-list" aria-label="Pessoas cadastradas">' + entries + '</ul>' +
     '<p class="admin-sub" id="equipeEmpty" role="status" hidden>Nenhuma pessoa encontrada.</p></div></aside>';
 }
 
@@ -294,7 +294,7 @@ function renderPage(personId) {
   const restoreFocus = previous?.contains(document.activeElement);
   return {
     title: person ? person.name + ' · Equipe' : 'Equipe',
-    html: '<div class="equipe-layout">' + renderDirectory(assigned, people, person) +
+    html: '<div class="equipe-layout directory-layout">' + renderDirectory(assigned, people, person) +
       '<section class="equipe-profile" aria-label="Painel do colaborador">' + dashboard.html + '</section></div>',
     section: { bind(mount, ctx) {
       bindDirectory(mount, ctx, query, scroll, restoreFocus);

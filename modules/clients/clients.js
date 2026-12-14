@@ -91,13 +91,14 @@
       error.hidden = true;
       const values = Object.fromEntries(new FormData(form));
       const button = form.querySelector('button[type="submit"]');
+      let savedClient;
       const saved = await window.EscalaMotion.saveAction(button, function () {
         if (linking) {
           const target = project ? { projectId: project.id } : { submissionId: submission.id };
           const choice = select.value === "new" ? { create: values } : { clientId: select.value };
           S.assignClient(target, choice);
         } else {
-          S.saveClient(values, client && client.id);
+          savedClient = S.saveClient(values, client && client.id);
         }
       }, function (failure) {
         error.textContent = failure instanceof DOMException
@@ -108,7 +109,10 @@
       if (!saved || !dialog.open) return;
       dialog.close();
       ctx.toast(submission ? "Obra cadastrada e briefing vinculado." : project ? "Cliente vinculado à obra." : "Cliente salvo.");
-      ctx.render();
+      if (savedClient && document.querySelector("#clientSearch")) {
+        if (!client) searchQuery = "";
+        ctx.go("clientes/" + encodeURIComponent(savedClient.id));
+      } else ctx.render();
     });
 
     document.body.appendChild(dialog);
@@ -140,64 +144,125 @@
     );
   }
 
-  function renderClientRows() {
-    const clients = S.getClients().sort(function (a, b) { return a.nome.localeCompare(b.nome, "pt-BR"); });
-    const projects = S.getProjects();
-    const latest = S.latestBriefingsByKey(S.getSubmissions());
-    const terms = searchText(searchQuery).trim().split(/\s+/).filter(Boolean);
-    const searching = terms.length > 0;
-    const rows = clients.map(function (client) {
-      const contact = [client.contato, client.email, client.telefone].filter(Boolean);
-      const clientText = searchText([client.nome, ...contact].join(" "));
-      const clientMatches = terms.every(term => clientText.includes(term));
-      const clientWorks = projects.filter(project => project.clientId === client.id);
-      const works = clientMatches ? clientWorks : clientWorks.filter(function (project) {
-        const workText = clientText + " " + searchText([project.empreendimento, project.chave].join(" "));
-        return terms.every(term => workText.includes(term));
-      });
-      if (!clientMatches && !works.length) return "";
-      const open = searching || !collapsedWorks.has(client.id);
-      const worksId = "client-works-" + esc(encodeURIComponent(client.id));
-      return (
-        '<article class="client-row"><div class="client-heading">' +
-        '<div class="client-identity">' +
-        '<div class="admin-row-title"><span class="admin-row-name">' + esc(client.nome) + "</span>" +
-        (client.demo ? '<span class="badge-soft">Demonstração</span>' : "") + "</div>" +
-        (contact.length ? '<div class="admin-row-meta">' + contact.map(function (value) { return "<span>" + esc(value) + "</span>"; }).join("") + "</div>" : "") +
-        "</div>" +
-        '<button type="button" class="btn-secondary-sm client-edit" data-edit-client="' + esc(client.id) + '">Editar cliente</button></div>' +
-        '<div class="client-works-bar">' +
-        (works.length
-          ? '<button type="button" class="btn-secondary-sm client-works-toggle" data-client-works="' + esc(client.id) + '" aria-expanded="' + open + '" aria-controls="' + worksId + '">Empreendimentos <span class="filter-count">' + works.length + '</span><span class="client-chevron" aria-hidden="true"></span></button>'
-          : '<span class="client-works-empty">Sem empreendimentos</span>') +
-        "</div>" +
-        (works.length
-          ? '<ul class="client-works" id="' + worksId + '"' + (open ? "" : " hidden") + ">" +
-            works.map(function (project) {
-              return renderClientWork(project, latest.get(String(project.chave || "").trim().toUpperCase()), client);
-            }).join("") + "</ul>"
-          : "") +
-        "</article>"
-      );
-    }).join("");
-
-    return rows || '<p class="admin-empty">' + (searching ? "Nenhum cliente ou empreendimento encontrado." : "Nenhum cliente cadastrado.") + "</p>";
+  function renderProfile(client, works, latest) {
+    const open = searchQuery.trim() || !collapsedWorks.has(client.id);
+    const contact = [["Contato", client.contato], ["E-mail", client.email], ["Telefone", client.telefone]];
+    return '<header class="client-heading"><h2>' + esc(client.nome) + '</h2>' +
+      (client.demo ? '<span class="badge-soft">Demonstração</span>' : '') +
+      '<button type="button" class="btn-secondary-sm" data-edit-client="' + esc(client.id) + '">Editar cliente</button></header>' +
+      '<dl class="client-contacts">' + contact.map(([label, value]) =>
+        '<div><dt>' + label + '</dt><dd>' + esc(value || "—") + '</dd></div>').join("") + '</dl>' +
+      (works.length ? '<div class="client-works-bar"><button type="button" class="client-works-toggle" data-client-works="' +
+        esc(client.id) + '" aria-expanded="' + Boolean(open) + '" aria-controls="clientWorks">Empreendimentos ' +
+        '<span class="filter-count">' + works.length + '</span><span class="client-chevron" aria-hidden="true"></span></button></div>' +
+        '<ul class="client-works" id="clientWorks"' + (open ? "" : " hidden") + '>' +
+        works.map(project => renderClientWork(project, latest.get(String(project.chave || "").trim().toUpperCase()), client)).join("") +
+        '</ul>' : '<p class="admin-sub">Sem empreendimentos vinculados.</p>');
   }
 
-  function renderClients() {
-    return '<div class="admin-toolbar"><input type="search" class="input admin-search" id="clientSearch" ' +
-      'aria-label="Buscar cliente, empreendimento ou chave" placeholder="Buscar cliente, obra ou chave..." value="' + esc(searchQuery) + '">' +
-      '<div class="toolbar-actions"><button type="button" class="btn-primary btn-compact" id="btnNewClient">+ Novo cliente</button></div></div>' +
-      '<div class="client-list">' + renderClientRows() + '</div>';
+  function renderClients(section) {
+    const clients = S.getClients().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    const projects = Map.groupBy(S.getProjects(), p => p.clientId);
+    const latest = S.latestBriefingsByKey(S.getSubmissions());
+    const previous = document.querySelector("#clientSearch");
+    const scroll = document.querySelector(".client-list")?.scrollTop || 0;
+    const restore = !!document.activeElement?.closest(".client-list");
+    if (!previous) searchQuery = "";
+    let id = "";
+    if (section && section !== "cadastro") {
+      try { id = decodeURIComponent(section); } catch { id = section; }
+    }
+    let selected = clients.find(c => c.id === id);
+    const records = clients.map(client => ({
+      client, works: projects.get(client.id) || [],
+      text: searchText([client.nome, client.contato, client.email, client.telefone].join(" "))
+    }));
+
+    function matches() {
+      const terms = searchText(searchQuery).trim().split(/\s+/).filter(Boolean);
+      const includes = text => terms.every(term => text.includes(term));
+      return records.flatMap(record => {
+        if (includes(record.text)) return [record];
+        const works = record.works.filter(p => includes(record.text + " " + searchText([p.empreendimento, p.chave].join(" "))));
+        return works.length ? [{ client: record.client, works }] : [];
+      });
+    }
+
+    function bind(mount, ctx) {
+      bindClients(mount, ctx);
+      const input = mount.querySelector("#clientSearch");
+      const list = mount.querySelector(".client-list");
+      const profile = mount.querySelector(".client-profile");
+      const toggle = mount.querySelector(".directory-switch");
+      const empty = mount.querySelector("#clientEmpty");
+      function reveal() {
+        const active = list.querySelector("[aria-current]");
+        if (!active || !list.clientHeight) return;
+        const offset = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
+        if (offset < 0 || offset + active.offsetHeight > list.clientHeight) list.scrollTop += offset - list.clientHeight / 2;
+      }
+      function update(initial) {
+        let rows = matches();
+        if (initial && searchQuery && selected && !rows.some(r => r.client === selected)) {
+          input.value = searchQuery = "";
+          rows = records;
+        }
+        const current = rows.find(r => r.client === selected) || (initial && id && !selected ? null : rows[0]);
+        if (!initial && current && current.client !== selected) {
+          selected = current.client;
+          history.replaceState(history.state, "", "#/clientes/" + encodeURIComponent(selected.id));
+          document.title = selected.nome + " · Clientes · Painel Escala";
+        }
+        list.innerHTML = rows.map(({ client, works }) => {
+          const parts = client.nome.trim().split(/\s+/);
+          const initials = (parts[0].slice(0, 1) + (parts.length > 1 ? parts.at(-1)[0] : "")).toUpperCase();
+          return '<li><a href="#/clientes/' + esc(encodeURIComponent(client.id)) + '"' +
+            (current?.client === client ? ' aria-current="page"' : '') +
+            '><span class="directory-avatar" aria-hidden="true">' + esc(initials) + '</span><span><strong>' +
+            esc(client.nome) + '</strong><small>' + works.length + (works.length === 1 ? " obra" : " obras") + '</small></span></a></li>';
+        }).join("");
+        empty.hidden = !!rows.length;
+        profile.innerHTML = current ? renderProfile(current.client, current.works, latest) :
+          '<p class="admin-sub">' + (!clients.length ? "Nenhum cliente cadastrado." : rows.length ?
+            "Cliente não encontrado. Selecione outro cliente." : "Nenhum cliente ou empreendimento encontrado.") + '</p>';
+        if (initial) list.scrollTop = scroll;
+        reveal();
+      }
+      update(true);
+      if (restore) (list.clientHeight ? list.querySelector("[aria-current]") : toggle)?.focus({ preventScroll: true });
+      input.oninput = () => { searchQuery = input.value; update(false); };
+      function switchList(open) {
+        toggle.setAttribute("aria-expanded", String(open));
+        toggle.textContent = open ? "Fechar lista" : "Trocar cliente";
+        if (open) { reveal(); input.focus(); }
+        else toggle.focus();
+      }
+      toggle.onclick = () => switchList(toggle.getAttribute("aria-expanded") !== "true");
+      list.onclick = event => {
+        if (event.target.closest("a") && toggle.getAttribute("aria-expanded") === "true" && !event.ctrlKey && !event.metaKey) switchList(false);
+      };
+      mount.querySelector(".directory-sidebar").onkeydown = event => {
+        if (event.key === "Escape" && !input.value && toggle.getAttribute("aria-expanded") === "true") switchList(false);
+      };
+    }
+    return {
+      title: selected ? selected.nome + " · Clientes" : "Clientes",
+      section: { bind },
+      html: '<div class="directory-layout"><aside class="directory-sidebar"><div class="directory-heading">' +
+        '<h1 class="admin-title">Clientes</h1><span class="filter-count">' + clients.length + '</span>' +
+        '<button type="button" class="directory-switch" aria-expanded="false" aria-controls="clientRoster">Trocar cliente</button>' +
+        '<button type="button" class="directory-add" id="btnNewClient" aria-label="Novo cliente" title="Novo cliente">+</button></div>' +
+        '<div class="directory-roster" id="clientRoster"><input class="input directory-search" type="search" id="clientSearch" ' +
+        'aria-label="Buscar cliente, contato, obra ou chave" placeholder="Buscar cliente, obra ou chave" value="' + esc(searchQuery) + '">' +
+        '<ul class="client-list directory-list" aria-label="Clientes cadastrados"></ul>' +
+        '<p id="clientEmpty" role="status" class="admin-sub" hidden>Nenhum resultado.</p></div></aside>' +
+        '<section class="client-profile" aria-label="Ficha do cliente"></section></div>'
+    };
   }
 
   function bindClients(mount, ctx) {
     mount.querySelector("#btnNewClient").addEventListener("click", function () { openClientDialog(ctx); });
-    const results = mount.querySelector(".client-list");
-    mount.querySelector("#clientSearch").addEventListener("input", function (event) {
-      searchQuery = event.target.value;
-      results.innerHTML = renderClientRows();
-    });
+    const results = mount.querySelector(".client-profile");
     results.addEventListener("click", function (event) {
       const button = event.target.closest("button");
       if (!button) return;
@@ -228,6 +293,6 @@
     title: "Clientes",
     kicker: "Cadastro",
     description: "Consulte as obras, fichas e contatos de cada cliente.",
-    sections: [{ id: "cadastro", label: "Cadastro", render: renderClients, bind: bindClients }]
+    renderPage: renderClients
   });
 })(window);
